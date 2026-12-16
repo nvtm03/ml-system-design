@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1176">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="25" font-family="sans-serif" font-size="18" font-weight="bold">Positive annotations by category</text>
+<text x="20" y="48" font-family="sans-serif" font-size="12" fill="#444">CUAD v1 · positive QA pairs (41 categories)</text>
+<text x="12" y="85" font-family="sans-serif" font-size="12">Document Name</text>
+<rect x="350" y="70" width="520.00" height="19" fill="#28658c"/>
+<text x="876.00" y="85" font-family="sans-serif" font-size="12">510</text>
+<text x="12" y="111" font-family="sans-serif" font-size="12">Parties</text>
+<rect x="350" y="96" width="518.98" height="19" fill="#28658c"/>
+<text x="874.98" y="111" font-family="sans-serif" font-size="12">509</text>
+<text x="12" y="137" font-family="sans-serif" font-size="12">Agreement Date</text>
+<rect x="350" y="122" width="479.22" height="19" fill="#28658c"/>
+<text x="835.22" y="137" font-family="sans-serif" font-size="12">470</text>
+<text x="12" y="163" font-family="sans-serif" font-size="12">Governing Law</text>
+<rect x="350" y="148" width="445.57" height="19" fill="#28658c"/>
+<text x="801.57" y="163" font-family="sans-serif" font-size="12">437</text>
+<text x="12" y="189" font-family="sans-serif" font-size="12">Expiration Date</text>
+<rect x="350" y="174" width="421.10" height="19" fill="#28658c"/>
+<text x="777.10" y="189" font-family="sans-serif" font-size="12">413</text>
+<text x="12" y="215" font-family="sans-serif" font-size="12">Effective Date</text>
+<rect x="350" y="200" width="397.65" height="19" fill="#28658c"/>
+<text x="753.65" y="215" font-family="sans-serif" font-size="12">390</text>
+<text x="12" y="241" font-family="sans-serif" font-size="12">Anti-Assignment</text>
+<rect x="350" y="226" width="381.33" height="19" fill="#28658c"/>
+<text x="737.33" y="241" font-family="sans-serif" font-size="12">374</text>
+<text x="12" y="267" font-family="sans-serif" font-size="12">Cap On Liability</text>
+<rect x="350" y="252" width="280.39" height="19" fill="#28658c"/>
+<text x="636.39" y="267" font-family="sans-serif" font-size="12">275</text>
+<text x="12" y="293" font-family="sans-serif" font-size="12">License Grant</text>
+<rect x="350" y="278" width="260.00" height="19" fill="#28658c"/>
+<text x="616.00" y="293" font-family="sans-serif" font-size="12">255</text>
+<text x="12" y="319" font-family="sans-serif" font-size="12">Audit Rights</text>
+<rect x="350" y="304" width="218.20" height="19" fill="#28658c"/>
+<text x="574.20" y="319" font-family="sans-serif" font-size="12">214</text>
+<text x="12" y="345" font-family="sans-serif" font-size="12">Termination For Convenience</text>
+<rect x="350" y="330" width="186.59" height="19" fill="#28658c"/>
+<text x="542.59" y="345" font-family="sans-serif" font-size="12">183</text>
+<text x="12" y="371" font-family="sans-serif" font-size="12">Post-Termination Services</text>
+<rect x="350" y="356" width="185.57" height="19" fill="#28658c"/>
+<text x="541.57" y="371" font-family="sans-serif" font-size="12">182</text>
+<text x="12" y="397" font-family="sans-serif" font-size="12">Exclusivity</text>
+<rect x="350" y="382" width="183.53" height="19" fill="#28658c"/>
+<text x="539.53" y="397" font-family="sans-serif" font-size="12">180</text>
+<text x="12" y="423" font-family="sans-serif" font-size="12">Renewal Term</text>
+<rect x="350" y="408" width="179.45" height="19" fill="#28658c"/>
+<text x="535.45" y="423" font-family="sans-serif" font-size="12">176</text>
+<text x="12" y="449" font-family="sans-serif" font-size="12">Insurance</text>
+<rect x="350" y="434" width="169.25" height="19" fill="#28658c"/>
+<text x="525.25" y="449" font-family="sans-serif" font-size="12">166</text>
+<text x="12" y="475" font-family="sans-serif" font-size="12">Revenue/Profit Sharing</text>
+<rect x="350" y="460" width="169.25" height="19" fill="#28658c"/>
+<text x="525.25" y="475" font-family="sans-serif" font-size="12">166</text>
+<text x="12" y="501" font-family="sans-serif" font-size="12">Minimum Commitment</text>
+<rect x="350" y="486" width="168.24" height="19" fill="#28658c"/>
+<text x="524.24" y="501" font-family="sans-serif" font-size="12">165</text>
+<text x="12" y="527" font-family="sans-serif" font-size="12">Non-Transferable License</text>
+<rect x="350" y="512" width="140.71" height="19" fill="#28658c"/>
+<text x="496.71" y="527" font-family="sans-serif" font-size="12">138</text>
+<text x="12" y="553" font-family="sans-serif" font-size="12">Ip Ownership Assignment</text>
+<rect x="350" y="538" width="126.43" height="19" fill="#28658c"/>
+<text x="482.43" y="553" font-family="sans-serif" font-size="12">124</text>
+<text x="12" y="579" font-family="sans-serif" font-size="12">Change Of Control</text>
+<rect x="350" y="564" width="123.37" height="19" fill="#28658c"/>
+<text x="479.37" y="579" font-family="sans-serif" font-size="12">121</text>
+<text x="12" y="605" font-family="sans-serif" font-size="12">Non-Compete</text>
+<rect x="350" y="590" width="121.33" height="19" fill="#28658c"/>
+<text x="477.33" y="605" font-family="sans-serif" font-size="12">119</text>
+<text x="12" y="631" font-family="sans-serif" font-size="12">Notice Period To Terminate Renewal</text>
+<rect x="350" y="616" width="113.18" height="19" fill="#28658c"/>
+<text x="469.18" y="631" font-family="sans-serif" font-size="12">111</text>
+<text x="12" y="657" font-family="sans-serif" font-size="12">Uncapped Liability</text>
+<rect x="350" y="642" width="113.18" height="19" fill="#28658c"/>
+<text x="469.18" y="657" font-family="sans-serif" font-size="12">111</text>
+<text x="12" y="683" font-family="sans-serif" font-size="12">Covenant Not To Sue</text>
+<rect x="350" y="668" width="101.96" height="19" fill="#28658c"/>
+<text x="457.96" y="683" font-family="sans-serif" font-size="12">100</text>
+<text x="12" y="709" font-family="sans-serif" font-size="12">Rofr/Rofo/Rofn</text>
+<rect x="350" y="694" width="86.67" height="19" fill="#28658c"/>
+<text x="442.67" y="709" font-family="sans-serif" font-size="12">85</text>
+<text x="12" y="735" font-family="sans-serif" font-size="12">Volume Restriction</text>
+<rect x="350" y="720" width="83.61" height="19" fill="#28658c"/>
+<text x="439.61" y="735" font-family="sans-serif" font-size="12">82</text>
+<text x="12" y="761" font-family="sans-serif" font-size="12">Competitive Restriction Exception</text>
+<rect x="350" y="746" width="77.49" height="19" fill="#28658c"/>
+<text x="433.49" y="761" font-family="sans-serif" font-size="12">76</text>
+<text x="12" y="787" font-family="sans-serif" font-size="12">Warranty Duration</text>
+<rect x="350" y="772" width="76.47" height="19" fill="#28658c"/>
+<text x="432.47" y="787" font-family="sans-serif" font-size="12">75</text>
+<text x="12" y="813" font-family="sans-serif" font-size="12">Irrevocable Or Perpetual License</text>
+<rect x="350" y="798" width="71.37" height="19" fill="#28658c"/>
+<text x="427.37" y="813" font-family="sans-serif" font-size="12">70</text>
+<text x="12" y="839" font-family="sans-serif" font-size="12">Liquidated Damages</text>
+<rect x="350" y="824" width="62.20" height="19" fill="#28658c"/>
+<text x="418.20" y="839" font-family="sans-serif" font-size="12">61</text>
+<text x="12" y="865" font-family="sans-serif" font-size="12">Affiliate License-Licensee</text>
+<rect x="350" y="850" width="60.16" height="19" fill="#28658c"/>
+<text x="416.16" y="865" font-family="sans-serif" font-size="12">59</text>
+<text x="12" y="891" font-family="sans-serif" font-size="12">No-Solicit Of Employees</text>
+<rect x="350" y="876" width="60.16" height="19" fill="#28658c"/>
+<text x="416.16" y="891" font-family="sans-serif" font-size="12">59</text>
+<text x="12" y="917" font-family="sans-serif" font-size="12">Joint Ip Ownership</text>
+<rect x="350" y="902" width="46.90" height="19" fill="#28658c"/>
+<text x="402.90" y="917" font-family="sans-serif" font-size="12">46</text>
+<text x="12" y="943" font-family="sans-serif" font-size="12">Non-Disparagement</text>
+<rect x="350" y="928" width="38.75" height="19" fill="#28658c"/>
+<text x="394.75" y="943" font-family="sans-serif" font-size="12">38</text>
+<text x="12" y="969" font-family="sans-serif" font-size="12">No-Solicit Of Customers</text>
+<rect x="350" y="954" width="34.67" height="19" fill="#28658c"/>
+<text x="390.67" y="969" font-family="sans-serif" font-size="12">34</text>
+<text x="12" y="995" font-family="sans-serif" font-size="12">Third Party Beneficiary</text>
+<rect x="350" y="980" width="32.63" height="19" fill="#28658c"/>
+<text x="388.63" y="995" font-family="sans-serif" font-size="12">32</text>
+<text x="12" y="1021" font-family="sans-serif" font-size="12">Most Favored Nation</text>
+<rect x="350" y="1006" width="28.55" height="19" fill="#28658c"/>
+<text x="384.55" y="1021" font-family="sans-serif" font-size="12">28</text>
+<text x="12" y="1047" font-family="sans-serif" font-size="12">Affiliate License-Licensor</text>
+<rect x="350" y="1032" width="23.45" height="19" fill="#28658c"/>
+<text x="379.45" y="1047" font-family="sans-serif" font-size="12">23</text>
+<text x="12" y="1073" font-family="sans-serif" font-size="12">Unlimited/All-You-Can-Eat-License</text>
+<rect x="350" y="1058" width="17.33" height="19" fill="#28658c"/>
+<text x="373.33" y="1073" font-family="sans-serif" font-size="12">17</text>
+<text x="12" y="1099" font-family="sans-serif" font-size="12">Price Restrictions</text>
+<rect x="350" y="1084" width="15.29" height="19" fill="#28658c"/>
+<text x="371.29" y="1099" font-family="sans-serif" font-size="12">15</text>
+<text x="12" y="1125" font-family="sans-serif" font-size="12">Source Code Escrow</text>
+<rect x="350" y="1110" width="13.25" height="19" fill="#28658c"/>
+<text x="369.25" y="1125" font-family="sans-serif" font-size="12">13</text>
+<text x="350" y="1166" font-family="sans-serif" font-size="12" fill="#555">Count (positive QA pairs); zero at bar origin</text>
+</svg>
