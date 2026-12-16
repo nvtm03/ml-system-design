@@ -1,0 +1,199 @@
+{
+  "source_url": "https://github.com/The-Atticus-Project/cuad",
+  "source_file": "CUADv1.json",
+  "sha256": "ed0b77d85bdf4014d7495800e8e4a70565b48ee6f8a2e5dca9cf8655dbf10eae",
+  "bytes": 40128638,
+  "documents": 510,
+  "paragraphs": 510,
+  "qa_pairs": 20910,
+  "categories": 41,
+  "answer_spans": 13823,
+  "positive_qa": 6702,
+  "negative_qa": 14208,
+  "positive_qa_fraction": 0.32051649928263987,
+  "duplicate_titles": 0,
+  "duplicate_normalized_documents": 1,
+  "duplicate_qa_ids": 0,
+  "empty_contexts": 0,
+  "answer_span_mismatches": 0,
+  "impossible_flag_inconsistencies": 0,
+  "document_words": {
+    "min": 109,
+    "median": 5006.0,
+    "p90": 18608,
+    "p95": 25298,
+    "max": 47733
+  },
+  "spans_per_document": {
+    "min": 2,
+    "median": 22.0,
+    "p90": 51,
+    "max": 97
+  },
+  "qa_by_category": {
+    "Affiliate License-Licensee": {
+      "total": 510,
+      "positive": 59
+    },
+    "Affiliate License-Licensor": {
+      "total": 510,
+      "positive": 23
+    },
+    "Agreement Date": {
+      "total": 510,
+      "positive": 470
+    },
+    "Anti-Assignment": {
+      "total": 510,
+      "positive": 374
+    },
+    "Audit Rights": {
+      "total": 510,
+      "positive": 214
+    },
+    "Cap On Liability": {
+      "total": 510,
+      "positive": 275
+    },
+    "Change Of Control": {
+      "total": 510,
+      "positive": 121
+    },
+    "Competitive Restriction Exception": {
+      "total": 510,
+      "positive": 76
+    },
+    "Covenant Not To Sue": {
+      "total": 510,
+      "positive": 100
+    },
+    "Document Name": {
+      "total": 510,
+      "positive": 510
+    },
+    "Effective Date": {
+      "total": 510,
+      "positive": 390
+    },
+    "Exclusivity": {
+      "total": 510,
+      "positive": 180
+    },
+    "Expiration Date": {
+      "total": 510,
+      "positive": 413
+    },
+    "Governing Law": {
+      "total": 510,
+      "positive": 437
+    },
+    "Insurance": {
+      "total": 510,
+      "positive": 166
+    },
+    "Ip Ownership Assignment": {
+      "total": 510,
+      "positive": 124
+    },
+    "Irrevocable Or Perpetual License": {
+      "total": 510,
+      "positive": 70
+    },
+    "Joint Ip Ownership": {
+      "total": 510,
+      "positive": 46
+    },
+    "License Grant": {
+      "total": 510,
+      "positive": 255
+    },
+    "Liquidated Damages": {
+      "total": 510,
+      "positive": 61
+    },
+    "Minimum Commitment": {
+      "total": 510,
+      "positive": 165
+    },
+    "Most Favored Nation": {
+      "total": 510,
+      "positive": 28
+    },
+    "No-Solicit Of Customers": {
+      "total": 510,
+      "positive": 34
+    },
+    "No-Solicit Of Employees": {
+      "total": 510,
+      "positive": 59
+    },
+    "Non-Compete": {
+      "total": 510,
+      "positive": 119
+    },
+    "Non-Disparagement": {
+      "total": 510,
+      "positive": 38
+    },
+    "Non-Transferable License": {
+      "total": 510,
+      "positive": 138
+    },
+    "Notice Period To Terminate Renewal": {
+      "total": 510,
+      "positive": 111
+    },
+    "Parties": {
+      "total": 510,
+      "positive": 509
+    },
+    "Post-Termination Services": {
+      "total": 510,
+      "positive": 182
+    },
+    "Price Restrictions": {
+      "total": 510,
+      "positive": 15
+    },
+    "Renewal Term": {
+      "total": 510,
+      "positive": 176
+    },
+    "Revenue/Profit Sharing": {
+      "total": 510,
+      "positive": 166
+    },
+    "Rofr/Rofo/Rofn": {
+      "total": 510,
+      "positive": 85
+    },
+    "Source Code Escrow": {
+      "total": 510,
+      "positive": 13
+    },
+    "Termination For Convenience": {
+      "total": 510,
+      "positive": 183
+    },
+    "Third Party Beneficiary": {
+      "total": 510,
+      "positive": 32
+    },
+    "Uncapped Liability": {
+      "total": 510,
+      "positive": 111
+    },
+    "Unlimited/All-You-Can-Eat-License": {
+      "total": 510,
+      "positive": 17
+    },
+    "Volume Restriction": {
+      "total": 510,
+      "positive": 82
+    },
+    "Warranty Duration": {
+      "total": 510,
+      "positive": 75
+    }
+  }
+}

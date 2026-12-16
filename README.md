@@ -28,12 +28,22 @@
 ## Структура репозитория
 
 ```text
+├── data/
+│   ├── README.md                    # Инструкции по воспроизведению CUADv1 и описанию data/ru_legal
+│   └── ru_legal/                    # Манифест 42 документов РФ, evaluation-наборы и стресс-корпус
 ├── docs/
 │   └── ml_system_design_doc.md      # Дизайн-документ ML-системы (шаблон Reliable ML)
+├── reports/
+│   ├── eda_report.md                # Отчёт по EDA (CUAD v1 + RU Legal)
+│   ├── eda_summary.json             # Сводка EDA по CUAD v1
+│   ├── ru_corpus_eda.json           # Сводка EDA по корпусу и eval-наборам РФ
+│   └── figures/                     # SVG-графики EDA
+├── scripts/
+│   └── eda.py                       # Воспроизводимый скрипт EDA (stdlib-only)
 ├── src/
 │   └── contract_ai/
 │       └── __init__.py              # Исходный пакет проекта
-├── .gitignore                       # Исключения Git (.env, .venv, кэши линтеров)
+├── .gitignore                       # Исключения Git (.env, .venv, data/raw/*, кэши линтеров)
 ├── .pre-commit-config.yaml          # Конфигурация pre-commit хуков и Ruff
 ├── CONTRIBUTING.md                  # Правила контрибьюции, использования линтеров и Git-воркфлоу
 ├── pyproject.toml                   # Метаданные проекта, dev-зависимости и настройки Ruff
@@ -59,6 +69,9 @@ uv run pre-commit run --all-files
 # 4. Отдельный запуск линтера и форматера Ruff
 uv run ruff check .
 uv run ruff format --check .
+
+# 5. Воспроизведение EDA (ДЗ №2: CUAD v1 + корпус РФ)
+uv run python scripts/eda.py data/raw/CUADv1.json --ru-dir data/ru_legal
 ```
 
 ---

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="292">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="25" font-family="sans-serif" font-size="18" font-weight="bold">RU Legal Corpus Composition (42 documents, 22 companies)</text>
+<text x="20" y="48" font-family="sans-serif" font-size="12" fill="#444">clean_manifest.json · document types, formats and quality flags</text>
+<text x="12" y="85" font-family="sans-serif" font-size="12">privacy (all)</text>
+<rect x="350" y="70" width="297.14" height="19" fill="#1f6f5b"/>
+<text x="653.14" y="85" font-family="sans-serif" font-size="12">16</text>
+<text x="12" y="111" font-family="sans-serif" font-size="12">terms (all)</text>
+<rect x="350" y="96" width="241.43" height="19" fill="#1f6f5b"/>
+<text x="597.43" y="111" font-family="sans-serif" font-size="12">13</text>
+<text x="12" y="137" font-family="sans-serif" font-size="12">consent (all)</text>
+<rect x="350" y="122" width="241.43" height="19" fill="#1f6f5b"/>
+<text x="597.43" y="137" font-family="sans-serif" font-size="12">13</text>
+<text x="12" y="163" font-family="sans-serif" font-size="12">format: HTML</text>
+<rect x="350" y="148" width="520.00" height="19" fill="#1f6f5b"/>
+<text x="876.00" y="163" font-family="sans-serif" font-size="12">28</text>
+<text x="12" y="189" font-family="sans-serif" font-size="12">format: PDF</text>
+<rect x="350" y="174" width="260.00" height="19" fill="#1f6f5b"/>
+<text x="616.00" y="189" font-family="sans-serif" font-size="12">14</text>
+<text x="12" y="215" font-family="sans-serif" font-size="12">DOM noise cleaned</text>
+<rect x="350" y="200" width="222.86" height="19" fill="#1f6f5b"/>
+<text x="578.86" y="215" font-family="sans-serif" font-size="12">12</text>
+<text x="12" y="241" font-family="sans-serif" font-size="12">Over 120k chars (hh_terms)</text>
+<rect x="350" y="226" width="18.57" height="19" fill="#1f6f5b"/>
+<text x="374.57" y="241" font-family="sans-serif" font-size="12">1</text>
+<text x="350" y="282" font-family="sans-serif" font-size="12" fill="#555">Count (documents); zero at bar origin</text>
+</svg>
