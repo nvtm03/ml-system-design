@@ -41,12 +41,48 @@ _BASE_CLAUSES = [
     ),
 ]
 
-_FILLER_SECTION = (
-    "5. Общие положения и порядок исполнения обязательств.\n"
-    "Стороны обязуются соблюдать конфиденциальность технической и коммерческой информации, "
-    "полученной при исполнении договора, уведомлять об изменении реквизитов в срок до 5 рабочих дней "
-    "и разрешать споры путём направления досудебной претензии по адресу места нахождения стороны.\n\n"
-)
+_FILLER_SECTIONS = [
+    (
+        "Конфиденциальность и неразглашение.\n"
+        "Стороны обязуются соблюдать конфиденциальность технической и коммерческой информации, "
+        "полученной при исполнении договора, и не раскрывать её без письменного согласия.\n\n"
+    ),
+    (
+        "Локализация и хранение баз данных.\n"
+        "Первичная запись, систематизация и хранение персональных данных граждан РФ осуществляются в базах данных "
+        "на территории Российской Федерации согласно ч. 5 ст. 18 Федерального закона № 152-ФЗ.\n\n"
+    ),
+    (
+        "Интеллектуальная собственность и лицензия.\n"
+        "Исключительные права на программные модули, исходный код и методические материалы сохраняются за "
+        "Правообладателем; Заказчику предоставляется простая неисключительная лицензия на срок оплаты.\n\n"
+    ),
+    (
+        "Порядок приемки услуг и актирование.\n"
+        "По окончании отчетного периода Исполнитель направляет электронный акт оказанных услуг через ЭДО; "
+        "Заказчик рассматривает акт в течение 5 рабочих дней с даты получения.\n\n"
+    ),
+    (
+        "Право на приостановку исполнения.\n"
+        "При просрочке оплаты более чем на 5 рабочих дней Исполнитель вправе приостановить оказание услуг "
+        "в порядке ст. 328 ГК РФ до полного погашения задолженности.\n\n"
+    ),
+    (
+        "Форс-мажорные обстоятельства.\n"
+        "Стороны освобождаются от ответственности за неисполнение обязательств вследствие обстоятельств "
+        "непреодолимой силы при условии уведомления контрагента в срок до 3 рабочих дней.\n\n"
+    ),
+    (
+        "Порядок разрешения споров и претензий.\n"
+        "Обязательный досудебный претензионный порядок предусматривает направление мотивированной претензии "
+        "и срок рассмотрения не более 15 календарных дней с даты доставки.\n\n"
+    ),
+    (
+        "Изменение тарифов и отказ от договора.\n"
+        "Оператор уведомляет Пользователя об обновлении тарифов за 14 календарных дней; при несогласии "
+        "Пользователь вправе отказаться от договора с возвратом неиспользованного остатка аванса.\n\n"
+    ),
+]
 
 
 def _build_document(target_chars: int) -> str:
@@ -55,9 +91,10 @@ def _build_document(target_chars: int) -> str:
         return core[:target_chars]
     parts = [core]
     cur_len = len(core)
-    idx = 6
+    idx = 5
     while cur_len < target_chars:
-        chunk = _FILLER_SECTION.replace("5. ", f"{idx}. ")
+        template = _FILLER_SECTIONS[(idx - 5) % len(_FILLER_SECTIONS)]
+        chunk = f"{idx}. {template}"
         parts.append(chunk)
         cur_len += len(chunk)
         idx += 1
@@ -92,7 +129,7 @@ def _rss_mb(pid: int) -> float:
         return 0.0
 
 
-async def _wait_for_health(client: httpx.AsyncClient, url: str, timeout_s: float = 25.0) -> None:
+async def _wait_for_health(client: httpx.AsyncClient, url: str, timeout_s: float = 8.0) -> None:
     deadline = time.perf_counter() + timeout_s
     while time.perf_counter() < deadline:
         try:
@@ -109,6 +146,7 @@ async def _run_scenario(
     client: httpx.AsyncClient,
     base_url: str,
     *,
+    endpoint_path: str,
     doc_text: str,
     concurrency: int,
     min_duration_s: float,
@@ -121,18 +159,19 @@ async def _run_scenario(
     errors = 0
     cache_hits = 0
     total_requests = 0
+    warmup_requests = 0
 
     if warm_cache:
         for idx in range(3):
-            await client.post(
-                f"{base_url}/api/v1/analyze",
-                json={
-                    "text": f"[WARM_{run_tag}_{idx}]\n{doc_text}",
-                    "doc_type": "unknown",
-                    "mode": "local",
-                    "include_cuad_tags": include_cuad_tags,
-                },
-            )
+            payload = {
+                "text": f"[WARM_{run_tag}_{idx}]\n{doc_text}",
+                "doc_type": "unknown",
+                "include_cuad_tags": include_cuad_tags,
+            }
+            if endpoint_path.endswith("/analyze"):
+                payload["mode"] = "local"
+            await client.post(f"{base_url}{endpoint_path}", json=payload)
+            warmup_requests += 1
 
     req_counter = 0
     counter_lock = asyncio.Lock()
@@ -153,15 +192,16 @@ async def _run_scenario(
             else:
                 text = f"[REQ_{run_tag}_{concurrency}_{i}]\n{doc_text}"
 
-            payload = {
+            payload: dict[str, Any] = {
                 "text": text,
                 "doc_type": "unknown",
-                "mode": "local",
                 "include_cuad_tags": include_cuad_tags,
             }
+            if endpoint_path.endswith("/analyze"):
+                payload["mode"] = "local"
             t0 = time.perf_counter()
             try:
-                resp = await client.post(f"{base_url}/api/v1/analyze", json=payload)
+                resp = await client.post(f"{base_url}{endpoint_path}", json=payload)
                 if resp.status_code != 200:
                     errors += 1
                 else:
@@ -177,9 +217,11 @@ async def _run_scenario(
 
     ordered = sorted(latencies_ms)
     return {
+        "endpoint": endpoint_path,
         "concurrency": concurrency,
         "doc_chars": len(doc_text),
         "include_cuad_tags": include_cuad_tags,
+        "warmup_requests": warmup_requests,
         "requests": total_requests,
         "errors": errors,
         "error_rate_pct": round(errors / max(total_requests, 1) * 100.0, 2),
@@ -196,11 +238,13 @@ async def _run_scenario(
 def _write_latency_svg(out_path: Path, scenarios: dict[str, list[dict[str, Any]]]) -> None:
     rows: list[tuple[str, float, float, float]] = []
     labels_map = {
-        "short_350_cold": "Short 350B (cold)",
-        "median_18k_cold": "Median 18KB (cold)",
-        "median_18k_warm": "Median 18KB (warm)",
-        "median_18k_cuad": "Median 18KB + CUAD",
-        "long_60k_cold": "Long 60KB (cold)",
+        "decompose_short_350": "Decompose 350 chars",
+        "decompose_median_18k": "Decompose 18k chars",
+        "short_350_cold": "Analyze 350 chars (cold)",
+        "median_18k_cold": "Analyze 18k chars (cold)",
+        "median_18k_warm": "Analyze 18k chars (warm)",
+        "median_18k_cuad": "Analyze 18k chars + CUAD",
+        "long_60k_cold": "Analyze 60k chars (cold)",
     }
     for key, items in scenarios.items():
         title = labels_map.get(key, key)
@@ -208,21 +252,21 @@ def _write_latency_svg(out_path: Path, scenarios: dict[str, list[dict[str, Any]]
             rows.append((f"{title} C={item['concurrency']}", item["p50_ms"], item["p95_ms"], item["p99_ms"]))
 
     maximum = max((r[3] for r in rows), default=1.0) or 1.0
-    width, left, row_h = 1020, 240, 34
+    width, left, row_h = 1040, 265, 32
     height = 120 + row_h * len(rows)
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">',
         '<rect width="100%" height="100%" fill="white"/>',
         '<text x="20" y="28" font-family="sans-serif" font-size="18" font-weight="bold">'
-        "Realistic Load Test Latency (p50 / p95 / p99 ms) across Document Sizes</text>",
+        "Load Test Latency (p50 / p95 / p99 ms) — /decompose &amp; /analyze</text>",
         '<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#444">'
-        "Short (350B), Median (18KB), Median+CUAD, Long (60KB) · Green=p50 | Blue=p95 | Red=p99</text>",
+        "350 chars, 18k chars, 18k+CUAD, 60k chars (&gt;=2.0s per point) · Green=p50 | Blue=p95 | Red=p99</text>",
     ]
     for i, (label, p50, p95, p99) in enumerate(rows):
         y = 75 + i * row_h
-        w50 = p50 / maximum * 580
-        w95 = p95 / maximum * 580
-        w99 = p99 / maximum * 580
+        w50 = p50 / maximum * 560
+        w95 = p95 / maximum * 560
+        w99 = p99 / maximum * 560
         parts.extend(
             [
                 f'<text x="16" y="{y + 18}" font-family="sans-serif" font-size="11">{escape(label)}</text>',
@@ -240,6 +284,8 @@ def _write_latency_svg(out_path: Path, scenarios: dict[str, list[dict[str, Any]]
 
 def _write_throughput_svg(out_path: Path, scenarios: dict[str, list[dict[str, Any]]]) -> None:
     colors = {
+        "decompose_short_350": "#4b7b8f",
+        "decompose_median_18k": "#3b8ea5",
         "short_350_cold": "#5c7a89",
         "median_18k_cold": "#28658c",
         "median_18k_warm": "#1f6f5b",
@@ -247,11 +293,13 @@ def _write_throughput_svg(out_path: Path, scenarios: dict[str, list[dict[str, An
         "long_60k_cold": "#c07b38",
     }
     labels_map = {
-        "short_350_cold": "Short 350B cold",
-        "median_18k_cold": "Median 18KB cold",
-        "median_18k_warm": "Median 18KB warm",
-        "median_18k_cuad": "Median 18KB + CUAD",
-        "long_60k_cold": "Long 60KB cold",
+        "decompose_short_350": "Decompose 350 chars",
+        "decompose_median_18k": "Decompose 18k chars",
+        "short_350_cold": "Analyze 350 chars cold",
+        "median_18k_cold": "Analyze 18k chars cold",
+        "median_18k_warm": "Analyze 18k chars warm",
+        "median_18k_cuad": "Analyze 18k chars + CUAD",
+        "long_60k_cold": "Analyze 60k chars cold",
     }
     rows: list[tuple[str, float, str]] = []
     for key, items in scenarios.items():
@@ -261,19 +309,19 @@ def _write_throughput_svg(out_path: Path, scenarios: dict[str, list[dict[str, An
             )
 
     maximum = max((r[1] for r in rows), default=1.0) or 1.0
-    width, left, row_h = 1000, 260, 26
+    width, left, row_h = 1040, 275, 25
     height = 110 + row_h * len(rows)
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">',
         '<rect width="100%" height="100%" fill="white"/>',
         '<text x="20" y="28" font-family="sans-serif" font-size="18" font-weight="bold">'
-        "Realistic Load Test Throughput (Requests / sec)</text>",
+        "Load Test Throughput (Requests / sec) — /decompose &amp; /analyze</text>",
         '<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#444">'
-        "POST /api/v1/analyze (local CPU + SQLite WAL + optional CUAD LinearSVC) · >= 1.5s sustained per point</text>",
+        "Local CPU + SQLite WAL + optional CUAD LinearSVC (&gt;= 2.0s sustained per point)</text>",
     ]
     for i, (label, rps, color) in enumerate(rows):
         y = 72 + i * row_h
-        bar_len = rps / maximum * 580
+        bar_len = rps / maximum * 560
         parts.extend(
             [
                 f'<text x="16" y="{y + 15}" font-family="sans-serif" font-size="11">{escape(label)}</text>',
@@ -307,15 +355,48 @@ async def run_all() -> dict[str, Any]:
             async with httpx.AsyncClient(timeout=60.0) as client:
                 await _wait_for_health(client, base_url)
                 health_init = (await client.get(f"{base_url}/health")).json()
+                if not health_init.get("cuad_model_loaded"):
+                    raise RuntimeError("CUAD artifact not loaded; run `uv run python scripts/train_models.py` first.")
                 rss_before = _rss_mb(proc.pid)
 
+                dec_short = [
+                    await _run_scenario(
+                        client,
+                        base_url,
+                        endpoint_path="/api/v1/decompose",
+                        doc_text=DOCS_BY_PROFILE["short_350"],
+                        concurrency=c,
+                        min_duration_s=2.0,
+                        min_requests=100,
+                        warm_cache=False,
+                        include_cuad_tags=False,
+                        run_tag="d350",
+                    )
+                    for c in (1, 5, 10, 25, 50)
+                ]
+                dec_median = [
+                    await _run_scenario(
+                        client,
+                        base_url,
+                        endpoint_path="/api/v1/decompose",
+                        doc_text=DOCS_BY_PROFILE["median_18k"],
+                        concurrency=c,
+                        min_duration_s=2.0,
+                        min_requests=30,
+                        warm_cache=False,
+                        include_cuad_tags=False,
+                        run_tag="d18k",
+                    )
+                    for c in (1, 5, 10, 25)
+                ]
                 short_cold = [
                     await _run_scenario(
                         client,
                         base_url,
+                        endpoint_path="/api/v1/analyze",
                         doc_text=DOCS_BY_PROFILE["short_350"],
                         concurrency=c,
-                        min_duration_s=1.5,
+                        min_duration_s=2.0,
                         min_requests=100,
                         warm_cache=False,
                         include_cuad_tags=False,
@@ -327,9 +408,10 @@ async def run_all() -> dict[str, Any]:
                     await _run_scenario(
                         client,
                         base_url,
+                        endpoint_path="/api/v1/analyze",
                         doc_text=DOCS_BY_PROFILE["median_18k"],
                         concurrency=c,
-                        min_duration_s=1.5,
+                        min_duration_s=2.0,
                         min_requests=30,
                         warm_cache=False,
                         include_cuad_tags=False,
@@ -341,9 +423,10 @@ async def run_all() -> dict[str, Any]:
                     await _run_scenario(
                         client,
                         base_url,
+                        endpoint_path="/api/v1/analyze",
                         doc_text=DOCS_BY_PROFILE["median_18k"],
                         concurrency=c,
-                        min_duration_s=1.5,
+                        min_duration_s=2.0,
                         min_requests=30,
                         warm_cache=True,
                         include_cuad_tags=False,
@@ -355,29 +438,31 @@ async def run_all() -> dict[str, Any]:
                     await _run_scenario(
                         client,
                         base_url,
+                        endpoint_path="/api/v1/analyze",
                         doc_text=DOCS_BY_PROFILE["median_18k"],
                         concurrency=c,
-                        min_duration_s=1.5,
+                        min_duration_s=2.0,
                         min_requests=15,
                         warm_cache=False,
                         include_cuad_tags=True,
                         run_tag="m18k_cuad",
                     )
-                    for c in (1, 5, 10)
+                    for c in (1, 2, 4, 5, 10)
                 ]
                 long_cold = [
                     await _run_scenario(
                         client,
                         base_url,
+                        endpoint_path="/api/v1/analyze",
                         doc_text=DOCS_BY_PROFILE["long_60k"],
                         concurrency=c,
-                        min_duration_s=1.5,
+                        min_duration_s=2.0,
                         min_requests=15,
                         warm_cache=False,
                         include_cuad_tags=False,
                         run_tag="l60k",
                     )
-                    for c in (1, 5, 10)
+                    for c in (1, 2, 5, 10)
                 ]
 
                 rss_after = _rss_mb(proc.pid)
@@ -391,16 +476,23 @@ async def run_all() -> dict[str, Any]:
                 proc.wait(timeout=5)
 
     scenarios = {
+        "decompose_short_350": dec_short,
+        "decompose_median_18k": dec_median,
         "short_350_cold": short_cold,
         "median_18k_cold": median_cold,
         "median_18k_warm": median_warm,
         "median_18k_cuad": median_cuad,
         "long_60k_cold": long_cold,
     }
+    measured_requests = sum(item["requests"] for items in scenarios.values() for item in items)
+    warmup_requests = sum(item["warmup_requests"] for items in scenarios.values() for item in items)
     report = {
         "server": "uvicorn (1 worker, Python 3.13, FastAPI + SQLite WAL)",
         "cuad_model_loaded": health_init.get("cuad_model_loaded", False),
         "profiles_chars": {k: len(v) for k, v in DOCS_BY_PROFILE.items()},
+        "warmup_requests": warmup_requests,
+        "measured_requests": measured_requests,
+        "total_store_requests": warmup_requests + measured_requests,
         "server_rss_mb_before": rss_before,
         "server_rss_mb_after": rss_after,
         "final_store_metrics": health_final.get("metrics", {}),

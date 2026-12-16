@@ -106,8 +106,8 @@ class LLMOpenQuestionItem(BaseModel):
 class LLMBlockAnalysisResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    risks: list[LLMBlockRiskItem] = Field(default_factory=list)
-    open_questions: list[LLMOpenQuestionItem] = Field(default_factory=list)
+    risks: list[LLMBlockRiskItem]
+    open_questions: list[LLMOpenQuestionItem]
 
 
 class CuadPrediction(BaseModel):

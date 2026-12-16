@@ -62,6 +62,9 @@ class AnalysisStore:
         mask_pii_data: bool,
         include_cuad_tags: bool,
         model_fingerprint: str = "none",
+        llm_model: str = "none",
+        prompt_version: str = "none",
+        schema_version: str = "api-v1",
     ) -> str:
         raw = json.dumps(
             {
@@ -73,6 +76,9 @@ class AnalysisStore:
                 "mask_pii": mask_pii_data,
                 "include_cuad": include_cuad_tags,
                 "model_fingerprint": model_fingerprint,
+                "llm_model": llm_model,
+                "prompt_version": prompt_version,
+                "schema_version": schema_version,
             },
             sort_keys=True,
         )

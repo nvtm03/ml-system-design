@@ -9,6 +9,7 @@ import joblib
 import pytest
 
 from contract_ai.cuad_models import predict_cuad_categories
+from contract_ai.llm_adapter import _batch_blocks
 from contract_ai.pii import mask_pii, unmask_pii
 from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology, norm_matches_strict, span_iou
 from contract_ai.schemas import Block
@@ -287,3 +288,38 @@ def test_canonical_risky_pair_emits_potential_conflict_not_contradiction():
     assert len(findings) >= 2
     assert len(conflict_edges) == 1
     assert conflict_edges[0].relation == "potential_conflict"
+
+
+def test_pii_masks_feminine_oblique_cases_and_prefix_initials():
+    """Regression 4.2: feminine oblique FIO forms and 'И. И. Иванов' must be masked & restored cleanly."""
+    cases = [
+        "Договор с Ивановой Анной Ивановной, адрес: a@example.ru.",
+        "Выплатить Иванову Анну Ивановну компенсацию.",
+        "Заявление Петровой Елены Сергеевны принято.",
+        "Подписант со стороны заказчика — И. И. Иванов.",
+    ]
+    for sample in cases:
+        masked, mapping = mask_pii(sample)
+        assert "[FIO_1]" in masked, f"Failed to mask FIO in: {sample}"
+        assert unmask_pii(masked, mapping) == sample
+
+
+def test_llm_batch_blocks_splits_oversized_single_block():
+    """Regression 4.4: continuous 25k-char single block must be split into batches <= 12,000 chars each."""
+    huge_text = ("Условие оказания информационных услуг без заголовков. " * 500)[:25_000]
+    blk = Block(
+        id="b001",
+        block_type="subject_and_acceptance",
+        title="Сплошной договор",
+        summary="Сплошной договор",
+        start=0,
+        end=len(huge_text),
+        text=huge_text,
+    )
+    batches = _batch_blocks([blk], max_batch_chars=12_000)
+    assert len(batches) >= 3
+    reconstructed = "".join(chunk.text for batch in batches for chunk in batch)
+    assert reconstructed == huge_text
+    for batch in batches:
+        assert sum(len(chunk.text) for chunk in batch) <= 12_000
+        assert all(chunk.id == "b001" for chunk in batch)

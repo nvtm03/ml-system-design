@@ -18,7 +18,13 @@ from contract_ai import __version__
 from contract_ai.api.extract import ExtractFileRequest, ExtractFileResponse, extract_file_text
 from contract_ai.api.store import AnalysisStore
 from contract_ai.cuad_models import predict_cuad_categories
-from contract_ai.llm_adapter import LLMUnavailableError, analyze_blocks_with_llm, is_llm_configured
+from contract_ai.llm_adapter import (
+    LLM_PROMPT_VERSION,
+    LLMUnavailableError,
+    analyze_blocks_with_llm,
+    get_llm_model_name,
+    is_llm_configured,
+)
 from contract_ai.methodology import CANONICAL_CONFLICT_PAIRS, METHODOLOGY_VERSION
 from contract_ai.pii import mask_pii
 from contract_ai.ru_risk import analyze_risks_methodology
@@ -117,9 +123,10 @@ def _run_analyze_sync(
                                 id=f"c{len(contradiction_edges) + 1:03d}",
                                 source_id=b1.id,
                                 target_id=b2.id,
-                                relation="contradiction",
+                                relation="potential_conflict",
                                 description=(
-                                    f"Конфликтные риски в блоках «{by_id[b1.id].title}» и «{by_id[b2.id].title}»."
+                                    f"Потенциальный конфликт рискованных условий в блоках "
+                                    f"«{by_id[b1.id].title}» и «{by_id[b2.id].title}» (требуется проверка юристом)."
                                 ),
                             )
                         )
@@ -152,15 +159,84 @@ def _run_analyze_sync(
     }
 
 
-def _sanitize_job_payload_for_storage(payload: dict[str, Any], mask_pii_data: bool) -> dict[str, Any]:
-    """Ensure raw PII is not persisted into SQLite if caller disabled masking in local mode."""
-    if mask_pii_data:
-        return payload
-    sanitized = json.loads(json.dumps(payload))
-    for blk in sanitized.get("blocks", []):
-        if "text" in blk:
-            blk["text"], _ = mask_pii(blk["text"])
-    return sanitized
+def _mask_payload_recursive(value: Any) -> Any:
+    """Defense-in-depth recursive PII masking across serialized strings."""
+    if isinstance(value, str):
+        masked, _ = mask_pii(value)
+        return masked
+    if isinstance(value, list):
+        return [_mask_payload_recursive(item) for item in value]
+    if isinstance(value, dict):
+        return {k: _mask_payload_recursive(v) for k, v in value.items()}
+    return value
+
+
+def _build_safe_job_payload_decompose(
+    resp: DecomposeResponse,
+    *,
+    req: DecomposeRequest,
+) -> dict[str, Any]:
+    """Build SQLite job payload with zero raw PII across blocks/summaries and consistent offsets."""
+    if req.mask_pii_data:
+        return json.loads(resp.model_dump_json())
+    masked_core = _run_decompose_sync(
+        text=req.text,
+        doc_type=req.doc_type,
+        mask_pii_data=True,
+        include_cuad_tags=False,
+        cuad_bundle=None,
+    )
+    safe_resp = DecomposeResponse(
+        job_id=resp.job_id,
+        methodology_version=resp.methodology_version,
+        cached=resp.cached,
+        latency_ms=resp.latency_ms,
+        doc_type=masked_core["doc_type"],
+        pii_masked_count=masked_core["pii_masked_count"],
+        lossless_coverage=masked_core["lossless_coverage"],
+        blocks=masked_core["blocks"],
+        missing_blocks=masked_core["missing_blocks"],
+        edges=masked_core["edges"],
+        cuad_tags=resp.cuad_tags,
+    )
+    return _mask_payload_recursive(json.loads(safe_resp.model_dump_json()))
+
+
+def _build_safe_job_payload_analyze(
+    resp: AnalyzeResponse,
+    *,
+    req: AnalyzeRequest,
+) -> dict[str, Any]:
+    """Build SQLite job payload with zero raw PII across blocks, summaries, risks, and open questions."""
+    if req.mask_pii_data:
+        return json.loads(resp.model_dump_json())
+    masked_core = _run_analyze_sync(
+        text=req.text,
+        doc_type=req.doc_type,
+        mode="local",
+        fallback=True,
+        mask_pii_data=True,
+        include_cuad_tags=False,
+        cuad_bundle=None,
+    )
+    safe_resp = AnalyzeResponse(
+        job_id=resp.job_id,
+        mode_requested=resp.mode_requested,
+        methodology_version=resp.methodology_version,
+        cached=resp.cached,
+        latency_ms=resp.latency_ms,
+        doc_type=masked_core["doc_type"],
+        mode_used=resp.mode_used,
+        pii_masked_count=masked_core["pii_masked_count"],
+        blocks=masked_core["blocks"],
+        missing_blocks=masked_core["missing_blocks"],
+        edges=masked_core["edges"],
+        risks=masked_core["risks"],
+        open_questions=masked_core["open_questions"],
+        cuad_tags=resp.cuad_tags,
+        disclaimer=resp.disclaimer,
+    )
+    return _mask_payload_recursive(json.loads(safe_resp.model_dump_json()))
 
 
 def create_app(db_path: Path | None = None, model_path: Path | None = None) -> FastAPI:
@@ -226,6 +302,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             req.mask_pii_data,
             req.include_cuad_tags,
             fp,
+            llm_model="none",
+            prompt_version="none",
+            schema_version="api-v1",
         )
         cached_payload = await asyncio.to_thread(store.get_cached, cache_key) if req.mask_pii_data else None
         job_id = str(uuid4())
@@ -276,7 +355,7 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             edges=core["edges"],
             cuad_tags=[CuadPrediction(**tag) for tag in core["cuad_tags"]],
         )
-        job_payload = _sanitize_job_payload_for_storage(json.loads(resp.model_dump_json()), req.mask_pii_data)
+        job_payload = await asyncio.to_thread(_build_safe_job_payload_decompose, resp, req=req)
         await asyncio.to_thread(
             store.save_result,
             job_id=job_id,
@@ -304,6 +383,8 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         t0 = time.perf_counter()
         store: AnalysisStore = application.state.store
         fp = _model_fingerprint(application.state.model_path, req.include_cuad_tags)
+        active_llm_model = get_llm_model_name() if req.mode == "llm" else "none"
+        active_prompt_version = LLM_PROMPT_VERSION if req.mode == "llm" else "none"
         cache_key = store.build_cache_key(
             "analyze",
             req.text,
@@ -313,6 +394,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             req.mask_pii_data,
             req.include_cuad_tags,
             fp,
+            llm_model=active_llm_model,
+            prompt_version=active_prompt_version,
+            schema_version="api-v1",
         )
         cached_payload = await asyncio.to_thread(store.get_cached, cache_key) if req.mask_pii_data else None
         job_id = str(uuid4())
@@ -372,7 +456,7 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         )
         # Never cache degraded fallback responses under the strict LLM key, and never cache unmasked local runs
         should_cache = req.mask_pii_data and (core["mode_used"] != "local_fallback")
-        job_payload = _sanitize_job_payload_for_storage(json.loads(resp.model_dump_json()), req.mask_pii_data)
+        job_payload = await asyncio.to_thread(_build_safe_job_payload_analyze, resp, req=req)
         await asyncio.to_thread(
             store.save_result,
             job_id=job_id,

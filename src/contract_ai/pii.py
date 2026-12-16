@@ -10,14 +10,15 @@ _PASSPORT_RE = re.compile(r"\b(?:паспорт|серия)\s*(?:№)?\s*\d{2}\s
 _INN_RE = re.compile(r"\bИНН[:\s№]*\d{10,12}\b", re.IGNORECASE)
 _SNILS_RE = re.compile(r"\b\d{3}-\d{3}-\d{3}[\s-]\d{2}\b")
 
-# Match full Russian Surname Name Patronymic in all grammatical cases + abbreviated Surname N. P.
+# Match full Russian Surname Name Patronymic (masculine & feminine grammatical cases)
+# plus abbreviated Surname N. P. and N. P. Surname
 _FIO_FULL_RE = re.compile(
     r"\b[А-ЯЁ][а-яё]{1,}(?:-[А-ЯЁ][а-яё]{1,})?\s+"
     r"[А-ЯЁ][а-яё]{1,}\s+"
-    r"[А-ЯЁ][а-яё]{2,}(?:ович|евич|ич|овна|евна|ична|инична)"
-    r"(?:а|у|ом|ем|е|ы|ой|ей)?\b"
+    r"[А-ЯЁ][а-яё]{2,}(?:(?:ович|евич|ич)(?:а|у|ом|ем|е)?|(?:овн|евн|ичн|иничн)(?:а|ы|е|у|ой|ою|ей|ею)?)\b"
 )
-_FIO_INIT_RE = re.compile(r"\b[А-ЯЁ][а-яё]{2,}\s+[А-ЯЁ]\.\s*[А-ЯЁ]\.")
+_FIO_INIT_RE = re.compile(r"\b[А-ЯЁ][а-яё]{2,}(?:-[А-ЯЁ][а-яё]{2,})?\s+[А-ЯЁ]\.\s*[А-ЯЁ]\.")
+_FIO_INIT_PREFIX_RE = re.compile(r"\b[А-ЯЁ]\.\s*[А-ЯЁ]\.\s*[А-ЯЁ][а-яё]{2,}(?:-[А-ЯЁ][а-яё]{2,})?\b")
 
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("PASSPORT", _PASSPORT_RE),
@@ -26,6 +27,7 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("INN", _INN_RE),
     ("SNILS", _SNILS_RE),
     ("FIO", _FIO_FULL_RE),
+    ("FIO", _FIO_INIT_PREFIX_RE),
     ("FIO", _FIO_INIT_RE),
 )
 

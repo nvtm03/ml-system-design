@@ -1,62 +1,98 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="604">
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="885">
 <rect width="100%" height="100%" fill="white"/>
-<text x="20" y="28" font-family="sans-serif" font-size="18" font-weight="bold">Realistic Load Test Throughput (Requests / sec)</text>
-<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#444">POST /api/v1/analyze (local CPU + SQLite WAL + optional CUAD LinearSVC) · >= 1.5s sustained per point</text>
-<text x="16" y="87" font-family="sans-serif" font-size="11">Short 350B cold C=1</text>
-<rect x="260" y="74" width="344.97" height="17" fill="#5c7a89"/>
-<text x="612.97" y="87" font-family="sans-serif" font-size="11">658.8 req/s</text>
-<text x="16" y="113" font-family="sans-serif" font-size="11">Short 350B cold C=5</text>
-<rect x="260" y="100" width="580.00" height="17" fill="#5c7a89"/>
-<text x="848.00" y="113" font-family="sans-serif" font-size="11">1107.7 req/s</text>
-<text x="16" y="139" font-family="sans-serif" font-size="11">Short 350B cold C=10</text>
-<rect x="260" y="126" width="448.09" height="17" fill="#5c7a89"/>
-<text x="716.09" y="139" font-family="sans-serif" font-size="11">855.8 req/s</text>
-<text x="16" y="165" font-family="sans-serif" font-size="11">Short 350B cold C=25</text>
-<rect x="260" y="152" width="401.37" height="17" fill="#5c7a89"/>
-<text x="669.37" y="165" font-family="sans-serif" font-size="11">766.5 req/s</text>
-<text x="16" y="191" font-family="sans-serif" font-size="11">Short 350B cold C=50</text>
-<rect x="260" y="178" width="243.54" height="17" fill="#5c7a89"/>
-<text x="511.54" y="191" font-family="sans-serif" font-size="11">465.1 req/s</text>
-<text x="16" y="217" font-family="sans-serif" font-size="11">Median 18KB cold C=1</text>
-<rect x="260" y="204" width="38.80" height="17" fill="#28658c"/>
-<text x="306.80" y="217" font-family="sans-serif" font-size="11">74.1 req/s</text>
-<text x="16" y="243" font-family="sans-serif" font-size="11">Median 18KB cold C=5</text>
-<rect x="260" y="230" width="44.10" height="17" fill="#28658c"/>
-<text x="312.10" y="243" font-family="sans-serif" font-size="11">84.2 req/s</text>
-<text x="16" y="269" font-family="sans-serif" font-size="11">Median 18KB cold C=10</text>
-<rect x="260" y="256" width="44.41" height="17" fill="#28658c"/>
-<text x="312.41" y="269" font-family="sans-serif" font-size="11">84.8 req/s</text>
-<text x="16" y="295" font-family="sans-serif" font-size="11">Median 18KB cold C=25</text>
-<rect x="260" y="282" width="41.42" height="17" fill="#28658c"/>
-<text x="309.42" y="295" font-family="sans-serif" font-size="11">79.1 req/s</text>
-<text x="16" y="321" font-family="sans-serif" font-size="11">Median 18KB warm C=1</text>
-<rect x="260" y="308" width="76.62" height="17" fill="#1f6f5b"/>
-<text x="344.62" y="321" font-family="sans-serif" font-size="11">146.3 req/s</text>
-<text x="16" y="347" font-family="sans-serif" font-size="11">Median 18KB warm C=5</text>
-<rect x="260" y="334" width="95.86" height="17" fill="#1f6f5b"/>
-<text x="363.86" y="347" font-family="sans-serif" font-size="11">183.1 req/s</text>
-<text x="16" y="373" font-family="sans-serif" font-size="11">Median 18KB warm C=10</text>
-<rect x="260" y="360" width="98.54" height="17" fill="#1f6f5b"/>
-<text x="366.54" y="373" font-family="sans-serif" font-size="11">188.2 req/s</text>
-<text x="16" y="399" font-family="sans-serif" font-size="11">Median 18KB warm C=25</text>
-<rect x="260" y="386" width="96.82" height="17" fill="#1f6f5b"/>
-<text x="364.82" y="399" font-family="sans-serif" font-size="11">184.9 req/s</text>
-<text x="16" y="425" font-family="sans-serif" font-size="11">Median 18KB + CUAD C=1</text>
-<rect x="260" y="412" width="19.60" height="17" fill="#8e5ea2"/>
-<text x="287.60" y="425" font-family="sans-serif" font-size="11">37.4 req/s</text>
-<text x="16" y="451" font-family="sans-serif" font-size="11">Median 18KB + CUAD C=5</text>
-<rect x="260" y="438" width="21.10" height="17" fill="#8e5ea2"/>
-<text x="289.10" y="451" font-family="sans-serif" font-size="11">40.3 req/s</text>
-<text x="16" y="477" font-family="sans-serif" font-size="11">Median 18KB + CUAD C=10</text>
-<rect x="260" y="464" width="21.33" height="17" fill="#8e5ea2"/>
-<text x="289.33" y="477" font-family="sans-serif" font-size="11">40.7 req/s</text>
-<text x="16" y="503" font-family="sans-serif" font-size="11">Long 60KB cold C=1</text>
-<rect x="260" y="490" width="13.40" height="17" fill="#c07b38"/>
-<text x="281.40" y="503" font-family="sans-serif" font-size="11">25.6 req/s</text>
-<text x="16" y="529" font-family="sans-serif" font-size="11">Long 60KB cold C=5</text>
-<rect x="260" y="516" width="14.31" height="17" fill="#c07b38"/>
-<text x="282.31" y="529" font-family="sans-serif" font-size="11">27.3 req/s</text>
-<text x="16" y="555" font-family="sans-serif" font-size="11">Long 60KB cold C=10</text>
-<rect x="260" y="542" width="14.27" height="17" fill="#c07b38"/>
-<text x="282.27" y="555" font-family="sans-serif" font-size="11">27.3 req/s</text>
+<text x="20" y="28" font-family="sans-serif" font-size="18" font-weight="bold">Load Test Throughput (Requests / sec) — /decompose &amp; /analyze</text>
+<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#444">Local CPU + SQLite WAL + optional CUAD LinearSVC (&gt;= 2.0s sustained per point)</text>
+<text x="16" y="87" font-family="sans-serif" font-size="11">Decompose 350 chars C=1</text>
+<rect x="275" y="74" width="339.21" height="17" fill="#4b7b8f"/>
+<text x="622.21" y="87" font-family="sans-serif" font-size="11">849.4 req/s</text>
+<text x="16" y="112" font-family="sans-serif" font-size="11">Decompose 350 chars C=5</text>
+<rect x="275" y="99" width="560.00" height="17" fill="#4b7b8f"/>
+<text x="843.00" y="112" font-family="sans-serif" font-size="11">1402.3 req/s</text>
+<text x="16" y="137" font-family="sans-serif" font-size="11">Decompose 350 chars C=10</text>
+<rect x="275" y="124" width="359.05" height="17" fill="#4b7b8f"/>
+<text x="642.05" y="137" font-family="sans-serif" font-size="11">899.1 req/s</text>
+<text x="16" y="162" font-family="sans-serif" font-size="11">Decompose 350 chars C=25</text>
+<rect x="275" y="149" width="223.77" height="17" fill="#4b7b8f"/>
+<text x="506.77" y="162" font-family="sans-serif" font-size="11">560.3 req/s</text>
+<text x="16" y="187" font-family="sans-serif" font-size="11">Decompose 350 chars C=50</text>
+<rect x="275" y="174" width="219.53" height="17" fill="#4b7b8f"/>
+<text x="502.53" y="187" font-family="sans-serif" font-size="11">549.7 req/s</text>
+<text x="16" y="212" font-family="sans-serif" font-size="11">Decompose 18k chars C=1</text>
+<rect x="275" y="199" width="58.79" height="17" fill="#3b8ea5"/>
+<text x="341.79" y="212" font-family="sans-serif" font-size="11">147.2 req/s</text>
+<text x="16" y="237" font-family="sans-serif" font-size="11">Decompose 18k chars C=5</text>
+<rect x="275" y="224" width="80.71" height="17" fill="#3b8ea5"/>
+<text x="363.71" y="237" font-family="sans-serif" font-size="11">202.1 req/s</text>
+<text x="16" y="262" font-family="sans-serif" font-size="11">Decompose 18k chars C=10</text>
+<rect x="275" y="249" width="79.48" height="17" fill="#3b8ea5"/>
+<text x="362.48" y="262" font-family="sans-serif" font-size="11">199.0 req/s</text>
+<text x="16" y="287" font-family="sans-serif" font-size="11">Decompose 18k chars C=25</text>
+<rect x="275" y="274" width="77.97" height="17" fill="#3b8ea5"/>
+<text x="360.97" y="287" font-family="sans-serif" font-size="11">195.2 req/s</text>
+<text x="16" y="312" font-family="sans-serif" font-size="11">Analyze 350 chars cold C=1</text>
+<rect x="275" y="299" width="189.81" height="17" fill="#5c7a89"/>
+<text x="472.81" y="312" font-family="sans-serif" font-size="11">475.3 req/s</text>
+<text x="16" y="337" font-family="sans-serif" font-size="11">Analyze 350 chars cold C=5</text>
+<rect x="275" y="324" width="300.63" height="17" fill="#5c7a89"/>
+<text x="583.63" y="337" font-family="sans-serif" font-size="11">752.8 req/s</text>
+<text x="16" y="362" font-family="sans-serif" font-size="11">Analyze 350 chars cold C=10</text>
+<rect x="275" y="349" width="289.50" height="17" fill="#5c7a89"/>
+<text x="572.50" y="362" font-family="sans-serif" font-size="11">724.9 req/s</text>
+<text x="16" y="387" font-family="sans-serif" font-size="11">Analyze 350 chars cold C=25</text>
+<rect x="275" y="374" width="302.27" height="17" fill="#5c7a89"/>
+<text x="585.27" y="387" font-family="sans-serif" font-size="11">756.9 req/s</text>
+<text x="16" y="412" font-family="sans-serif" font-size="11">Analyze 350 chars cold C=50</text>
+<rect x="275" y="399" width="189.01" height="17" fill="#5c7a89"/>
+<text x="472.01" y="412" font-family="sans-serif" font-size="11">473.3 req/s</text>
+<text x="16" y="437" font-family="sans-serif" font-size="11">Analyze 18k chars cold C=1</text>
+<rect x="275" y="424" width="25.77" height="17" fill="#28658c"/>
+<text x="308.77" y="437" font-family="sans-serif" font-size="11">64.5 req/s</text>
+<text x="16" y="462" font-family="sans-serif" font-size="11">Analyze 18k chars cold C=5</text>
+<rect x="275" y="449" width="29.30" height="17" fill="#28658c"/>
+<text x="312.30" y="462" font-family="sans-serif" font-size="11">73.4 req/s</text>
+<text x="16" y="487" font-family="sans-serif" font-size="11">Analyze 18k chars cold C=10</text>
+<rect x="275" y="474" width="28.79" height="17" fill="#28658c"/>
+<text x="311.79" y="487" font-family="sans-serif" font-size="11">72.1 req/s</text>
+<text x="16" y="512" font-family="sans-serif" font-size="11">Analyze 18k chars cold C=25</text>
+<rect x="275" y="499" width="28.58" height="17" fill="#28658c"/>
+<text x="311.58" y="512" font-family="sans-serif" font-size="11">71.6 req/s</text>
+<text x="16" y="537" font-family="sans-serif" font-size="11">Analyze 18k chars warm C=1</text>
+<rect x="275" y="524" width="49.53" height="17" fill="#1f6f5b"/>
+<text x="332.53" y="537" font-family="sans-serif" font-size="11">124.0 req/s</text>
+<text x="16" y="562" font-family="sans-serif" font-size="11">Analyze 18k chars warm C=5</text>
+<rect x="275" y="549" width="60.65" height="17" fill="#1f6f5b"/>
+<text x="343.65" y="562" font-family="sans-serif" font-size="11">151.9 req/s</text>
+<text x="16" y="587" font-family="sans-serif" font-size="11">Analyze 18k chars warm C=10</text>
+<rect x="275" y="574" width="61.16" height="17" fill="#1f6f5b"/>
+<text x="344.16" y="587" font-family="sans-serif" font-size="11">153.1 req/s</text>
+<text x="16" y="612" font-family="sans-serif" font-size="11">Analyze 18k chars warm C=25</text>
+<rect x="275" y="599" width="60.53" height="17" fill="#1f6f5b"/>
+<text x="343.53" y="612" font-family="sans-serif" font-size="11">151.6 req/s</text>
+<text x="16" y="637" font-family="sans-serif" font-size="11">Analyze 18k chars + CUAD C=1</text>
+<rect x="275" y="624" width="13.83" height="17" fill="#8e5ea2"/>
+<text x="296.83" y="637" font-family="sans-serif" font-size="11">34.6 req/s</text>
+<text x="16" y="662" font-family="sans-serif" font-size="11">Analyze 18k chars + CUAD C=2</text>
+<rect x="275" y="649" width="14.46" height="17" fill="#8e5ea2"/>
+<text x="297.46" y="662" font-family="sans-serif" font-size="11">36.2 req/s</text>
+<text x="16" y="687" font-family="sans-serif" font-size="11">Analyze 18k chars + CUAD C=4</text>
+<rect x="275" y="674" width="14.68" height="17" fill="#8e5ea2"/>
+<text x="297.68" y="687" font-family="sans-serif" font-size="11">36.8 req/s</text>
+<text x="16" y="712" font-family="sans-serif" font-size="11">Analyze 18k chars + CUAD C=5</text>
+<rect x="275" y="699" width="14.84" height="17" fill="#8e5ea2"/>
+<text x="297.84" y="712" font-family="sans-serif" font-size="11">37.2 req/s</text>
+<text x="16" y="737" font-family="sans-serif" font-size="11">Analyze 18k chars + CUAD C=10</text>
+<rect x="275" y="724" width="14.84" height="17" fill="#8e5ea2"/>
+<text x="297.84" y="737" font-family="sans-serif" font-size="11">37.2 req/s</text>
+<text x="16" y="762" font-family="sans-serif" font-size="11">Analyze 60k chars cold C=1</text>
+<rect x="275" y="749" width="9.15" height="17" fill="#c07b38"/>
+<text x="292.15" y="762" font-family="sans-serif" font-size="11">22.9 req/s</text>
+<text x="16" y="787" font-family="sans-serif" font-size="11">Analyze 60k chars cold C=2</text>
+<rect x="275" y="774" width="9.65" height="17" fill="#c07b38"/>
+<text x="292.65" y="787" font-family="sans-serif" font-size="11">24.2 req/s</text>
+<text x="16" y="812" font-family="sans-serif" font-size="11">Analyze 60k chars cold C=5</text>
+<rect x="275" y="799" width="9.72" height="17" fill="#c07b38"/>
+<text x="292.72" y="812" font-family="sans-serif" font-size="11">24.3 req/s</text>
+<text x="16" y="837" font-family="sans-serif" font-size="11">Analyze 60k chars cold C=10</text>
+<rect x="275" y="824" width="9.70" height="17" fill="#c07b38"/>
+<text x="292.70" y="837" font-family="sans-serif" font-size="11">24.3 req/s</text>
 </svg>

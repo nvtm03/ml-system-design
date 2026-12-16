@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import zipfile
 from pathlib import Path
 
@@ -11,6 +12,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from contract_ai.api.app import create_app
+
+
+@pytest.fixture(autouse=True)
+def _isolate_env_from_local_dotenv(monkeypatch):
+    """Regression 4.9: prevent reading developer .env secrets during unit/API tests."""
+    monkeypatch.setattr("contract_ai.llm_adapter.load_dotenv", lambda *args, **kwargs: {})
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
 
 
 def _make_sample_docx(text: str) -> bytes:
@@ -215,3 +224,124 @@ def test_extract_file_txt_and_docx_and_validation(tmp_path: Path):
 
         r_bad = client.post("/api/v1/decompose", json={"text": "слишком коротко", "doc_type": "consent"})
         assert r_bad.status_code == 422
+
+
+def test_local_unmasked_request_never_persists_raw_pii_in_jobs(tmp_path: Path):
+    """Regression 4.1: local mode with mask_pii_data=False must persist zero raw PII anywhere in SQLite jobs."""
+    app = create_app(db_path=tmp_path / "test.sqlite3")
+    raw_fio = "Ивановой Анной Ивановной"
+    raw_email = "secret-client@corp.ru"
+    raw_phone = "+7 (911) 555-44-33"
+    text = (
+        f"1. Хранение и данные.\nДоговор с {raw_fio} (email {raw_email}, телефон {raw_phone}) разрешает: "
+        "Оператор вправе обрабатывать персональные данные без ограничения срока и передавать их любым третьим лицам."
+    )
+    with TestClient(app) as client:
+        r_dec = client.post("/api/v1/decompose", json={"text": text, "doc_type": "consent", "mask_pii_data": False})
+        assert r_dec.status_code == 200
+        job_dec = client.get(f"/api/v1/jobs/{r_dec.json()['job_id']}").json()
+        dumped_dec = json.dumps(job_dec, ensure_ascii=False)
+        for leak in (raw_fio, raw_email, raw_phone):
+            assert leak not in dumped_dec
+
+        r_ana = client.post(
+            "/api/v1/analyze",
+            json={"text": text, "doc_type": "consent", "mode": "local", "mask_pii_data": False},
+        )
+        assert r_ana.status_code == 200
+        job_ana = client.get(f"/api/v1/jobs/{r_ana.json()['job_id']}").json()
+        dumped_ana = json.dumps(job_ana, ensure_ascii=False)
+        for leak in (raw_fio, raw_email, raw_phone):
+            assert leak not in dumped_ana
+        assert len(job_ana["result"]["risks"]) >= 1
+        r0 = job_ana["result"]["risks"][0]
+        b0 = next(b for b in job_ana["result"]["blocks"] if b["id"] == r0["block_id"])
+        assert "[EMAIL_1]" in r0["quote"]
+        assert b0["text"][r0["quote_start"] - b0["start"] : r0["quote_end"] - b0["start"]] == r0["quote"]
+
+
+@pytest.mark.parametrize(
+    "bad_llm_payload",
+    [
+        {},
+        {
+            "risks": [
+                {
+                    "block_id": "b001",
+                    "criterion_id": "retention_indefinite",
+                    "severity": "critical",
+                    "quote": "Несуществующая в документе галлюцинированная цитата.",
+                    "reason": "Тестовая причина.",
+                    "safe_alternative": "Тестовая редакция.",
+                }
+            ],
+            "open_questions": [],
+        },
+    ],
+)
+def test_malformed_or_ungrounded_llm_output_never_returns_empty_200(tmp_path: Path, monkeypatch, bad_llm_payload):
+    """Regression 4.3: '{}' or ungrounded LLM quotes must fail validation (503 or local_fallback), not 200 empty."""
+    monkeypatch.setattr("contract_ai.llm_adapter.call_gemini_json", lambda *a, **kw: bad_llm_payload)
+    app = create_app(db_path=tmp_path / "test.sqlite3")
+    text = (
+        "1. Хранение ПДн.\nОператор вправе обрабатывать персональные данные без ограничения срока "
+        "и передавать любым третьим лицам."
+    )
+    with TestClient(app) as client:
+        r_strict = client.post(
+            "/api/v1/analyze",
+            json={"text": text, "doc_type": "consent", "mode": "llm", "fallback": False},
+        )
+        assert r_strict.status_code == 503
+
+        r_fb = client.post(
+            "/api/v1/analyze",
+            json={"text": text, "doc_type": "consent", "mode": "llm", "fallback": True},
+        )
+        assert r_fb.status_code == 200
+        assert r_fb.json()["mode_used"] == "local_fallback"
+        assert len(r_fb.json()["risks"]) >= 1
+
+        # Verify malformed attempt did NOT poison cache
+        r_strict2 = client.post(
+            "/api/v1/analyze",
+            json={"text": text, "doc_type": "consent", "mode": "llm", "fallback": False},
+        )
+        assert r_strict2.status_code == 503
+
+
+def test_llm_model_change_invalidates_cache(tmp_path: Path, monkeypatch):
+    """Regression 4.5: switching LLM_MODEL must compute a distinct cache key and miss cache."""
+    calls: list[str] = []
+
+    def _fake_gemini(prompt: str, model: str | None = None, **kwargs):
+        calls.append(model or "")
+        return {"risks": [], "open_questions": []}
+
+    monkeypatch.setattr("contract_ai.llm_adapter.call_gemini_json", _fake_gemini)
+    app = create_app(db_path=tmp_path / "test.sqlite3")
+    text = "1. Общие положения.\nСогласие действует в течение одного года до достижения целей обработки."
+
+    with TestClient(app) as client:
+        monkeypatch.setenv("LLM_MODEL", "gemini-3.5-flash-lite")
+        r1 = client.post(
+            "/api/v1/analyze",
+            json={"text": text, "doc_type": "consent", "mode": "llm", "fallback": False},
+        )
+        assert r1.status_code == 200
+        assert r1.json()["cached"] is False
+
+        r2 = client.post(
+            "/api/v1/analyze",
+            json={"text": text, "doc_type": "consent", "mode": "llm", "fallback": False},
+        )
+        assert r2.json()["cached"] is True
+
+        monkeypatch.setenv("LLM_MODEL", "gemini-3.8-flash")
+        r3 = client.post(
+            "/api/v1/analyze",
+            json={"text": text, "doc_type": "consent", "mode": "llm", "fallback": False},
+        )
+        assert r3.status_code == 200
+        assert r3.json()["cached"] is False
+        assert len(calls) == 2
