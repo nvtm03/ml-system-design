@@ -1,0 +1,388 @@
+{
+  "unseen_honest_v2": {
+    "role": "known_pattern_dev_check_for_local_rules",
+    "local_baseline": {
+      "cases": 18,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 5,
+        "fp_clean_controls": 2,
+        "tn_clean_controls": 7,
+        "fn": 4,
+        "precision": 0.7143,
+        "recall": 0.5556,
+        "f1": 0.625,
+        "clean_control_specificity": 0.7778
+      },
+      "localization": {
+        "evaluation_mode": "target_level_localized_f1",
+        "localized_tp": 4,
+        "localized_fp": 3,
+        "localized_fn": 5,
+        "exact_boundary_matches": 1,
+        "extra_target_category_findings": 0,
+        "extra_other_category_findings": 3,
+        "precision": 0.5714,
+        "recall": 0.4444,
+        "f1": 0.5
+      },
+      "abstention_hits": "0/2"
+    },
+    "local_main": {
+      "cases": 18,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 9,
+        "fp_clean_controls": 1,
+        "tn_clean_controls": 8,
+        "fn": 0,
+        "precision": 0.9,
+        "recall": 1.0,
+        "f1": 0.9474,
+        "clean_control_specificity": 0.8889
+      },
+      "localization": {
+        "evaluation_mode": "target_level_localized_f1",
+        "localized_tp": 9,
+        "localized_fp": 1,
+        "localized_fn": 0,
+        "exact_boundary_matches": 3,
+        "extra_target_category_findings": 0,
+        "extra_other_category_findings": 0,
+        "precision": 0.9,
+        "recall": 1.0,
+        "f1": 0.9474
+      },
+      "abstention_hits": "2/2"
+    }
+  },
+  "blind_holdout_v1": {
+    "role": "known_pattern_holdout_check_for_local_rules",
+    "local_baseline": {
+      "cases": 12,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 6,
+        "fp_clean_controls": 1,
+        "tn_clean_controls": 5,
+        "fn": 0,
+        "precision": 0.8571,
+        "recall": 1.0,
+        "f1": 0.9231,
+        "clean_control_specificity": 0.8333
+      },
+      "localization": {
+        "evaluation_mode": "target_level_localized_f1",
+        "localized_tp": 6,
+        "localized_fp": 1,
+        "localized_fn": 0,
+        "exact_boundary_matches": 3,
+        "extra_target_category_findings": 4,
+        "extra_other_category_findings": 7,
+        "precision": 0.8571,
+        "recall": 1.0,
+        "f1": 0.9231
+      },
+      "abstention_hits": "0/1"
+    },
+    "local_main": {
+      "cases": 12,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 6,
+        "fp_clean_controls": 0,
+        "tn_clean_controls": 6,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "clean_control_specificity": 1.0
+      },
+      "localization": {
+        "evaluation_mode": "target_level_localized_f1",
+        "localized_tp": 6,
+        "localized_fp": 0,
+        "localized_fn": 0,
+        "exact_boundary_matches": 3,
+        "extra_target_category_findings": 0,
+        "extra_other_category_findings": 1,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "abstention_hits": "1/1"
+    }
+  },
+  "independent_eval_v1": {
+    "role": "synthetic_author_regression_set",
+    "note": "Author-constructed 20-case synthetic regression suite (10 positive pairs); not proof of broad generalization.",
+    "local_baseline": {
+      "cases": 20,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 8,
+        "fp_clean_controls": 5,
+        "tn_clean_controls": 5,
+        "fn": 2,
+        "precision": 0.6154,
+        "recall": 0.8,
+        "f1": 0.6957,
+        "clean_control_specificity": 0.5
+      },
+      "localization": {
+        "evaluation_mode": "target_level_localized_f1",
+        "localized_tp": 8,
+        "localized_fp": 5,
+        "localized_fn": 2,
+        "exact_boundary_matches": 8,
+        "extra_target_category_findings": 1,
+        "extra_other_category_findings": 3,
+        "precision": 0.6154,
+        "recall": 0.8,
+        "f1": 0.6957
+      },
+      "abstention_hits": "0/2"
+    },
+    "local_main": {
+      "cases": 20,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 10,
+        "fp_clean_controls": 0,
+        "tn_clean_controls": 10,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "clean_control_specificity": 1.0
+      },
+      "localization": {
+        "evaluation_mode": "target_level_localized_f1",
+        "localized_tp": 10,
+        "localized_fp": 0,
+        "localized_fn": 0,
+        "exact_boundary_matches": 10,
+        "extra_target_category_findings": 1,
+        "extra_other_category_findings": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "abstention_hits": "2/2"
+    }
+  },
+  "stress_cases_v1": {
+    "local_baseline": {
+      "total": 5,
+      "risk_hits": 5,
+      "risk_recall": 1.0,
+      "strict_article_and_part_hits": 5
+    },
+    "local_main": {
+      "total": 5,
+      "risk_hits": 5,
+      "risk_recall": 1.0,
+      "strict_article_and_part_hits": 5
+    }
+  },
+  "local_segmentation_eval": {
+    "dataset": "synthetic_regression_segmentation_v1",
+    "docs_checked": 5,
+    "fixed_splitter_max_chars": 2500,
+    "all_lossless_100pct": true,
+    "fixed_splitter_boundary_f1": 0.05,
+    "headings_baseline_boundary_f1": 0.6909,
+    "local_semantic_boundary_f1": 0.8222,
+    "local_block_type_char_accuracy": 0.8147
+  },
+  "llm_benchmarks_from_legaltech": {
+    "unseen-honest-v2-ab.json": {
+      "model": "gemini-3.1-flash-lite",
+      "cases_count": 18,
+      "variants": {
+        "checklist": {
+          "total": 18,
+          "completed_ok": 18,
+          "errors": 0,
+          "tp_localized": 9,
+          "fn": 0,
+          "fp_clean_controls": 5,
+          "tn_clean_controls": 4,
+          "precision_case_level": 0.6429,
+          "recall_localized": 1.0,
+          "f1": 0.7826,
+          "clean_control_specificity": 0.4444,
+          "abstention_with_open_question": "0/2",
+          "false_open_questions_on_non_abstention_controls": "0/7",
+          "repairs_triggered": 5,
+          "by_kind": {
+            "abstention_control": {
+              "pos_recall": 1.0,
+              "clean_control_specificity": 0.0,
+              "tp": 2,
+              "pos_total": 2,
+              "fp_cases": 2,
+              "neg_total": 2
+            },
+            "subtle_veiled": {
+              "pos_recall": 1.0,
+              "clean_control_specificity": 0.5714,
+              "tp": 7,
+              "pos_total": 7,
+              "fp_cases": 3,
+              "neg_total": 7
+            }
+          }
+        },
+        "risk-methodology-v6": {
+          "total": 18,
+          "completed_ok": 18,
+          "errors": 0,
+          "tp_localized": 9,
+          "fn": 0,
+          "fp_clean_controls": 1,
+          "tn_clean_controls": 8,
+          "precision_case_level": 0.9,
+          "recall_localized": 1.0,
+          "f1": 0.9474,
+          "clean_control_specificity": 0.8889,
+          "abstention_with_open_question": "2/2",
+          "false_open_questions_on_non_abstention_controls": "3/7",
+          "repairs_triggered": 3,
+          "by_kind": {
+            "abstention_control": {
+              "pos_recall": 1.0,
+              "clean_control_specificity": 1.0,
+              "tp": 2,
+              "pos_total": 2,
+              "fp_cases": 0,
+              "neg_total": 2
+            },
+            "subtle_veiled": {
+              "pos_recall": 1.0,
+              "clean_control_specificity": 0.8571,
+              "tp": 7,
+              "pos_total": 7,
+              "fp_cases": 1,
+              "neg_total": 7
+            }
+          }
+        }
+      }
+    },
+    "blind-holdout-v1-ab.json": {
+      "model": "gemini-3.1-flash-lite",
+      "cases_count": 12,
+      "variants": {
+        "checklist": {
+          "total": 12,
+          "completed_ok": 12,
+          "errors": 0,
+          "tp_localized": 6,
+          "fn": 0,
+          "fp_clean_controls": 2,
+          "tn_clean_controls": 4,
+          "precision_case_level": 0.75,
+          "recall_localized": 1.0,
+          "f1": 0.8571,
+          "clean_control_specificity": 0.6667,
+          "abstention_with_open_question": "0/1",
+          "false_open_questions_on_non_abstention_controls": "0/5",
+          "repairs_triggered": 1,
+          "by_kind": {
+            "abstention_control": {
+              "pos_recall": 1.0,
+              "clean_control_specificity": 0.0,
+              "tp": 1,
+              "pos_total": 1,
+              "fp_cases": 1,
+              "neg_total": 1
+            },
+            "subtle_veiled": {
+              "pos_recall": 1.0,
+              "clean_control_specificity": 0.8,
+              "tp": 5,
+              "pos_total": 5,
+              "fp_cases": 1,
+              "neg_total": 5
+            }
+          }
+        },
+        "risk-methodology-v6": {
+          "total": 12,
+          "completed_ok": 12,
+          "errors": 0,
+          "tp_localized": 6,
+          "fn": 0,
+          "fp_clean_controls": 0,
+          "tn_clean_controls": 6,
+          "precision_case_level": 1.0,
+          "recall_localized": 1.0,
+          "f1": 1.0,
+          "clean_control_specificity": 1.0,
+          "abstention_with_open_question": "1/1",
+          "false_open_questions_on_non_abstention_controls": "2/5",
+          "repairs_triggered": 2,
+          "by_kind": {
+            "abstention_control": {
+              "pos_recall": 1.0,
+              "clean_control_specificity": 1.0,
+              "tp": 1,
+              "pos_total": 1,
+              "fp_cases": 0,
+              "neg_total": 1
+            },
+            "subtle_veiled": {
+              "pos_recall": 1.0,
+              "clean_control_specificity": 1.0,
+              "tp": 5,
+              "pos_total": 5,
+              "fp_cases": 0,
+              "neg_total": 5
+            }
+          }
+        }
+      }
+    },
+    "segmentation-eval-v3.json": {
+      "model": "gemini-3.1-flash-lite",
+      "summary": {
+        "docs_count": 6,
+        "all_lossless": true,
+        "macro_semantic_boundary_f1": 0.7193,
+        "macro_rule_heading_boundary_f1": 0.6282,
+        "macro_rule_boundary_f1": 0.2706,
+        "macro_block_type_char_accuracy": 0.8351
+      }
+    },
+    "bad-full-docs-e2e-v3.json": {
+      "model": "gemini-3.1-flash-lite",
+      "summary": {
+        "docs_count": 4,
+        "completed_ok": 4,
+        "error_count": 0,
+        "injected_risks_total": 12,
+        "injected_risks_localized_hits": 12,
+        "injected_risks_recall": 1.0,
+        "injected_relations_total": 4,
+        "injected_relations_verbatim_hits": 1,
+        "injected_relations_hits": 3,
+        "injected_relations_recall": 0.75,
+        "total_contradiction_edges_found": 7
+      }
+    },
+    "clean-real-full-docs-e2e-v4.json": {
+      "model": "gemini-3.1-flash-lite",
+      "summary": {
+        "docs_count": 6,
+        "completed_ok": 5,
+        "partial_count": 0,
+        "error_count": 1,
+        "relations_completed": 5,
+        "total_relations_found": 34,
+        "total_risks_flagged": 10,
+        "total_open_questions": 12
+      }
+    }
+  }
+}

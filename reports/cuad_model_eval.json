@@ -1,0 +1,382 @@
+{
+  "data_stats": {
+    "raw_documents": 510,
+    "deduped_documents": 509,
+    "duplicates_removed": 1,
+    "categories": 41,
+    "split_scheme": "GroupShuffleSplit(70/15/15 by near-duplicate 5-gram clusters, thr=0.70)",
+    "train_docs": 355,
+    "val_docs": 77,
+    "test_docs": 77,
+    "near_duplicate_groups": {
+      "threshold": 0.7,
+      "near_duplicate_pairs": 3,
+      "near_duplicate_clusters": 3,
+      "docs_grouped": 6,
+      "max_pair_jaccard": 0.921
+    },
+    "cross_split_cluster_leakage": 0
+  },
+  "baseline": {
+    "name": "Tfidf(word 1,1) + OneVsRest(LogisticRegression, thr=0.5)",
+    "macro_f1": 0.2211,
+    "micro_f1": 0.6608,
+    "weighted_f1": 0.5166,
+    "macro_pr_auc": 0.5762,
+    "priority_risk_recall": 0.4617,
+    "train_time_s": 1.199,
+    "vectorize_ms_per_doc": 2.06,
+    "classify_ms_per_doc": 0.09,
+    "batch_infer_ms_per_doc": 2.14
+  },
+  "main": {
+    "name": "FeatureUnion(word 1-2 + char_wb 3-5) + LinearSVC(squared_hinge, balanced) + val-tuned thresholds",
+    "macro_f1": 0.6018,
+    "micro_f1": 0.7815,
+    "weighted_f1": 0.7903,
+    "macro_pr_auc": 0.6859,
+    "priority_risk_recall": 0.8668,
+    "train_time_s": 26.32,
+    "vectorize_ms_per_doc": 29.96,
+    "classify_ms_per_doc": 0.71,
+    "batch_infer_ms_per_doc": 30.67,
+    "single_doc_infer_ms": 33.16,
+    "inference_eval_parity_macro_f1": 0.6018
+  },
+  "random_split_comparison": {
+    "cross_split_cluster_leakage": 1,
+    "baseline_macro_f1": 0.2164,
+    "main_macro_f1": 0.6123,
+    "main_priority_risk_recall": 0.8619
+  },
+  "top_improvements": [
+    {
+      "category": "Warranty Duration",
+      "baseline_f1": 0.0,
+      "main_f1": 0.8,
+      "delta_f1": 0.8
+    },
+    {
+      "category": "Ip Ownership Assignment",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7843,
+      "delta_f1": 0.7843
+    },
+    {
+      "category": "Revenue/Profit Sharing",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7755,
+      "delta_f1": 0.7755
+    },
+    {
+      "category": "Non-Compete",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7273,
+      "delta_f1": 0.7273
+    },
+    {
+      "category": "No-Solicit Of Employees",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7143,
+      "delta_f1": 0.7143
+    },
+    {
+      "category": "Covenant Not To Sue",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7059,
+      "delta_f1": 0.7059
+    },
+    {
+      "category": "Non-Transferable License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.6957,
+      "delta_f1": 0.6957
+    },
+    {
+      "category": "Irrevocable Or Perpetual License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.6923,
+      "delta_f1": 0.6923
+    }
+  ],
+  "hardest_categories": [
+    {
+      "category": "Affiliate License-Licensee",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Most Favored Nation",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Non-Disparagement",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Price Restrictions",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Third Party Beneficiary",
+      "baseline_f1": 0.0,
+      "main_f1": 0.25,
+      "delta_f1": 0.25
+    }
+  ],
+  "per_category_comparison": [
+    {
+      "category": "Warranty Duration",
+      "baseline_f1": 0.0,
+      "main_f1": 0.8,
+      "delta_f1": 0.8
+    },
+    {
+      "category": "Ip Ownership Assignment",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7843,
+      "delta_f1": 0.7843
+    },
+    {
+      "category": "Revenue/Profit Sharing",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7755,
+      "delta_f1": 0.7755
+    },
+    {
+      "category": "Non-Compete",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7273,
+      "delta_f1": 0.7273
+    },
+    {
+      "category": "No-Solicit Of Employees",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7143,
+      "delta_f1": 0.7143
+    },
+    {
+      "category": "Covenant Not To Sue",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7059,
+      "delta_f1": 0.7059
+    },
+    {
+      "category": "Non-Transferable License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.6957,
+      "delta_f1": 0.6957
+    },
+    {
+      "category": "Irrevocable Or Perpetual License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.6923,
+      "delta_f1": 0.6923
+    },
+    {
+      "category": "Uncapped Liability",
+      "baseline_f1": 0.0,
+      "main_f1": 0.6829,
+      "delta_f1": 0.6829
+    },
+    {
+      "category": "Insurance",
+      "baseline_f1": 0.0,
+      "main_f1": 0.6667,
+      "delta_f1": 0.6667
+    },
+    {
+      "category": "Termination For Convenience",
+      "baseline_f1": 0.0,
+      "main_f1": 0.6667,
+      "delta_f1": 0.6667
+    },
+    {
+      "category": "Exclusivity",
+      "baseline_f1": 0.0,
+      "main_f1": 0.641,
+      "delta_f1": 0.641
+    },
+    {
+      "category": "Rofr/Rofo/Rofn",
+      "baseline_f1": 0.0,
+      "main_f1": 0.625,
+      "delta_f1": 0.625
+    },
+    {
+      "category": "Minimum Commitment",
+      "baseline_f1": 0.0,
+      "main_f1": 0.623,
+      "delta_f1": 0.623
+    },
+    {
+      "category": "Renewal Term",
+      "baseline_f1": 0.1538,
+      "main_f1": 0.72,
+      "delta_f1": 0.5662
+    },
+    {
+      "category": "Liquidated Damages",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5,
+      "delta_f1": 0.5
+    },
+    {
+      "category": "Competitive Restriction Exception",
+      "baseline_f1": 0.0,
+      "main_f1": 0.4615,
+      "delta_f1": 0.4615
+    },
+    {
+      "category": "Change Of Control",
+      "baseline_f1": 0.1111,
+      "main_f1": 0.5714,
+      "delta_f1": 0.4603
+    },
+    {
+      "category": "No-Solicit Of Customers",
+      "baseline_f1": 0.0,
+      "main_f1": 0.4444,
+      "delta_f1": 0.4444
+    },
+    {
+      "category": "Volume Restriction",
+      "baseline_f1": 0.0,
+      "main_f1": 0.439,
+      "delta_f1": 0.439
+    },
+    {
+      "category": "Joint Ip Ownership",
+      "baseline_f1": 0.0,
+      "main_f1": 0.4286,
+      "delta_f1": 0.4286
+    },
+    {
+      "category": "Affiliate License-Licensor",
+      "baseline_f1": 0.0,
+      "main_f1": 0.4,
+      "delta_f1": 0.4
+    },
+    {
+      "category": "Audit Rights",
+      "baseline_f1": 0.4255,
+      "main_f1": 0.8108,
+      "delta_f1": 0.3853
+    },
+    {
+      "category": "Notice Period To Terminate Renewal",
+      "baseline_f1": 0.0,
+      "main_f1": 0.3333,
+      "delta_f1": 0.3333
+    },
+    {
+      "category": "Post-Termination Services",
+      "baseline_f1": 0.2941,
+      "main_f1": 0.6197,
+      "delta_f1": 0.3256
+    },
+    {
+      "category": "Source Code Escrow",
+      "baseline_f1": 0.0,
+      "main_f1": 0.2857,
+      "delta_f1": 0.2857
+    },
+    {
+      "category": "Third Party Beneficiary",
+      "baseline_f1": 0.0,
+      "main_f1": 0.25,
+      "delta_f1": 0.25
+    },
+    {
+      "category": "Unlimited/All-You-Can-Eat-License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.25,
+      "delta_f1": 0.25
+    },
+    {
+      "category": "Cap On Liability",
+      "baseline_f1": 0.6931,
+      "main_f1": 0.8205,
+      "delta_f1": 0.1274
+    },
+    {
+      "category": "License Grant",
+      "baseline_f1": 0.7727,
+      "main_f1": 0.8889,
+      "delta_f1": 0.1162
+    },
+    {
+      "category": "Governing Law",
+      "baseline_f1": 0.9371,
+      "main_f1": 0.9851,
+      "delta_f1": 0.048
+    },
+    {
+      "category": "Expiration Date",
+      "baseline_f1": 0.9231,
+      "main_f1": 0.9474,
+      "delta_f1": 0.0243
+    },
+    {
+      "category": "Anti-Assignment",
+      "baseline_f1": 0.8939,
+      "main_f1": 0.9,
+      "delta_f1": 0.0061
+    },
+    {
+      "category": "Affiliate License-Licensee",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Document Name",
+      "baseline_f1": 1.0,
+      "main_f1": 1.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Most Favored Nation",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Non-Disparagement",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Parties",
+      "baseline_f1": 1.0,
+      "main_f1": 1.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Price Restrictions",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Agreement Date",
+      "baseline_f1": 0.9524,
+      "main_f1": 0.9452,
+      "delta_f1": -0.0072
+    },
+    {
+      "category": "Effective Date",
+      "baseline_f1": 0.9078,
+      "main_f1": 0.873,
+      "delta_f1": -0.0348
+    }
+  ]
+}

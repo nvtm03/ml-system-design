@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/contract_ai"]
+
+[project]
+name = "contract-ai-system-design"
+version = "0.1.0"
+description = "Проектирование ML/LLM-системы: Модульный конструктор договоров с RAG и стресс-тестированием рисков"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "joblib>=1.6.0",
+    "numpy>=2.2.6",
+    "pydantic>=2.14.4",
+    "scikit-learn>=1.7.2",
+    "scipy>=1.15.3",
+]
+
+[dependency-groups]
+dev = [
+    "ruff==0.17.3",
+    "pre-commit>=4.0.0",
+    "pytest>=9.2.0",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+src = ["src", "scripts", "tests"]
+exclude = [
+    ".git",
+    ".venv",
+    "__pycache__",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort (сортировка импортов)
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+]
+ignore = []
+
+[tool.ruff.lint.isort]
+known-first-party = ["contract_ai"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"

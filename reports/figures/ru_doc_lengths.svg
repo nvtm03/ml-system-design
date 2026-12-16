@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="266">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="25" font-family="sans-serif" font-size="18" font-weight="bold">RU Legal Document Length Distribution (characters)</text>
+<text x="20" y="48" font-family="sans-serif" font-size="12" fill="#444">42 cleaned documents · API limit 120,000 chars</text>
+<text x="12" y="85" font-family="sans-serif" font-size="12">0–5,000</text>
+<rect x="350" y="70" width="472.73" height="19" fill="#1f6f5b"/>
+<text x="828.73" y="85" font-family="sans-serif" font-size="12">10</text>
+<text x="12" y="111" font-family="sans-serif" font-size="12">5,000–15,000</text>
+<rect x="350" y="96" width="425.45" height="19" fill="#1f6f5b"/>
+<text x="781.45" y="111" font-family="sans-serif" font-size="12">9</text>
+<text x="12" y="137" font-family="sans-serif" font-size="12">15,000–35,000</text>
+<rect x="350" y="122" width="330.91" height="19" fill="#1f6f5b"/>
+<text x="686.91" y="137" font-family="sans-serif" font-size="12">7</text>
+<text x="12" y="163" font-family="sans-serif" font-size="12">35,000–60,000</text>
+<rect x="350" y="148" width="520.00" height="19" fill="#1f6f5b"/>
+<text x="876.00" y="163" font-family="sans-serif" font-size="12">11</text>
+<text x="12" y="189" font-family="sans-serif" font-size="12">60,000–120,000</text>
+<rect x="350" y="174" width="189.09" height="19" fill="#1f6f5b"/>
+<text x="545.09" y="189" font-family="sans-serif" font-size="12">4</text>
+<text x="12" y="215" font-family="sans-serif" font-size="12">120,000+ (exceeds limit)</text>
+<rect x="350" y="200" width="47.27" height="19" fill="#1f6f5b"/>
+<text x="403.27" y="215" font-family="sans-serif" font-size="12">1</text>
+<text x="350" y="256" font-family="sans-serif" font-size="12" fill="#555">Count (documents); zero at bar origin</text>
+</svg>
