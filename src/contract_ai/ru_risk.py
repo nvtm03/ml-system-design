@@ -47,6 +47,53 @@ _EXTERNAL_REF_RE = re.compile(
 )
 
 
+_ARTICLE_NUM_RE = re.compile(r"(?:ст\.|стать\w+)\s*(\d+(?:\.\d+)?)", re.I)
+_KOAP_PART_RE = re.compile(r"ч\.\s*(\d+(?:[–-]\d+)?)\s*ст\.\s*(13\.11|14\.8)", re.I)
+_PRIMARY_LAW_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("152-ФЗ", re.compile(r"152-?фз", re.I)),
+    ("38-ФЗ", re.compile(r"38-?фз", re.I)),
+    ("ГК РФ", re.compile(r"гк\s+рф", re.I)),
+    ("ЗоЗПП", re.compile(r"зозпп|защит\w+\s+прав\s+потребител", re.I)),
+)
+
+
+def _extract_primary_laws(text: str) -> set[str]:
+    return {name for name, pat in _PRIMARY_LAW_PATTERNS if pat.search(text)}
+
+
+def norm_matches_strict(
+    finding_law: str,
+    finding_article: str,
+    finding_part: str,
+    expected_law: str,
+    expected_article: str,
+    expected_part: str,
+) -> bool:
+    """Validate substantive law code + article separately from KoAP sanction article and part."""
+    pred_laws = _extract_primary_laws(f"{finding_law} {finding_article} {finding_part}")
+    exp_laws = _extract_primary_laws(f"{expected_law} {expected_article} {expected_part}")
+    if exp_laws and not (pred_laws & exp_laws):
+        return False
+
+    pred_subst_arts = {a for a in _ARTICLE_NUM_RE.findall(finding_article) if a not in ("13.11", "14.8")}
+    exp_subst_arts = {a for a in _ARTICLE_NUM_RE.findall(expected_article) if a not in ("13.11", "14.8")}
+    if not exp_subst_arts or not (pred_subst_arts & exp_subst_arts):
+        return False
+
+    exp_koap = _KOAP_PART_RE.search(expected_part)
+    if exp_koap:
+        pred_koap = _KOAP_PART_RE.search(finding_part)
+        if not pred_koap:
+            return False
+        exp_p, exp_koap_art = exp_koap.group(1), exp_koap.group(2)
+        pred_p, pred_koap_art = pred_koap.group(1), pred_koap.group(2)
+        if exp_koap_art != pred_koap_art:
+            return False
+        if exp_p != pred_p and exp_p not in pred_p.split("–") and exp_p not in pred_p.split("-"):
+            return False
+    return True
+
+
 def span_iou(start_a: int, end_a: int, start_b: int, end_b: int) -> float:
     """Compute character-level Intersection-over-Union between two spans."""
     inter = max(0, min(end_a, end_b) - max(start_a, start_b))
@@ -204,7 +251,13 @@ def _check_third_parties(sentence: str) -> tuple[bool, bool, str]:
 def _check_cross_border(sentence: str) -> tuple[bool, bool, str]:
     """Check foreign transfer/storage lacking Art. 12 safeguards or Art. 18(5) RF localization."""
     low = sentence.lower()
-    foreign_context = bool(re.search(r"трансграничн|зарубежн|иностранн\w*\s+(?:государств|сервер)|(?:ес|сша)", low))
+    country_with_data_ctx = bool(
+        re.search(r"\b(?:ес|сша)\b", low)
+        and re.search(r"(?:данн\w*|пдн|сервер\w*|хостинг\w*|баз\w*|облачн\w*|передач\w*|хранен\w*)", low)
+    )
+    foreign_context = bool(
+        re.search(r"трансграничн|зарубежн|иностранн\w*\s+(?:государств|сервер)", low) or country_with_data_ctx
+    )
     adverse_mod = bool(
         re.search(
             r"(?:напрямую|исключительно)\s+на\s+(?:облачн\w*\s+)?сервер"
@@ -274,11 +327,17 @@ def _check_liability(sentence: str) -> str | None:
     low = sentence.lower()
     if re.search(r"не\s+вправе\s+приостанавливать\s+(?:оказание\s+услуг|исполнение)", low):
         return "liability_intentional_excluded"
-    if re.search(
-        r"(?:осознанное|умышленное)\s+(?:неисполнение|нарушение)|включая\s+умысел"
-        r"|взыскание\s+реального\s+ущерба.*?исключается",
-        low,
-    ):
+    has_exclusion_mod = bool(
+        re.search(
+            r"освобожда\w*\s+от\s+ответственно|не\s+нес[её]т\s+ответственно|ответственно\w*\s+исключа"
+            r"|исключа\w*\s+(?:любую\s+)?ответственно|ограничива\w*\s+ответственно|не\s+может\s+превышать"
+            r"|не\s+подлеж\w*\s+возмещен",
+            low,
+        )
+    )
+    if has_exclusion_mod and re.search(r"(?:осознанное|умышленное)\s+(?:неисполнение|нарушение)|умысл\w*|умысел", low):
+        return "liability_intentional_excluded"
+    if re.search(r"взыскание\s+реального\s+ущерба.*?исключается", low):
         return "liability_intentional_excluded"
     if re.search(
         r"(?:физических\s+лиц,\s*использующих\s+платные|потребител\w*)"
@@ -417,9 +476,9 @@ def analyze_risks_methodology(blocks: list[Block]) -> tuple[list[RiskFinding], l
                 )
                 r_idx += 1
 
-    # Mark contradiction ONLY for block pairs belonging to CANONICAL_CONFLICT_PAIRS
+    # Mark potential_conflict ONLY for risky block pairs in CANONICAL_CONFLICT_PAIRS (requires legal review)
     risky_blocks = {f.block_id for f in findings}
-    contradiction_edges: list[Edge] = []
+    conflict_edges: list[Edge] = []
     by_id = {b.id: b for b in blocks}
     for idx, b1 in enumerate(blocks):
         for b2 in blocks[idx + 1 :]:
@@ -428,15 +487,16 @@ def analyze_risks_methodology(blocks: list[Block]) -> tuple[list[RiskFinding], l
                 and b2.id in risky_blocks
                 and frozenset((b1.block_type, b2.block_type)) in _CONFLICT_TYPE_PAIRS
             ):
-                contradiction_edges.append(
+                conflict_edges.append(
                     Edge(
-                        id=f"c{len(contradiction_edges) + 1:03d}",
+                        id=f"c{len(conflict_edges) + 1:03d}",
                         source_id=b1.id,
                         target_id=b2.id,
-                        relation="contradiction",
+                        relation="potential_conflict",
                         description=(
-                            f"Конфликтные риски в связанных блоках «{by_id[b1.id].title}» и «{by_id[b2.id].title}»."
+                            f"Потенциальный конфликт рискованных условий в связанных блоках "
+                            f"«{by_id[b1.id].title}» и «{by_id[b2.id].title}» (требуется проверка юристом)."
                         ),
                     )
                 )
-    return findings, open_questions, contradiction_edges
+    return findings, open_questions, conflict_edges

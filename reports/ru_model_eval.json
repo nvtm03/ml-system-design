@@ -102,7 +102,8 @@
     }
   },
   "independent_eval_v1": {
-    "role": "independent_frozen_rules_test_set",
+    "role": "synthetic_author_regression_set",
+    "note": "Author-constructed 20-case synthetic regression suite (10 positive pairs); not proof of broad generalization.",
     "local_baseline": {
       "cases": 20,
       "iou_threshold": 0.3,
@@ -132,22 +133,22 @@
       "iou_threshold": 0.3,
       "classification": {
         "tp": 10,
-        "fp_clean_controls": 1,
-        "tn_clean_controls": 9,
+        "fp_clean_controls": 0,
+        "tn_clean_controls": 10,
         "fn": 0,
-        "precision": 0.9091,
+        "precision": 1.0,
         "recall": 1.0,
-        "f1": 0.9524,
-        "clean_control_specificity": 0.9
+        "f1": 1.0,
+        "clean_control_specificity": 1.0
       },
       "localization": {
         "localized_tp": 10,
-        "localized_fp": 1,
+        "localized_fp": 0,
         "localized_fn": 0,
         "exact_boundary_matches": 10,
-        "precision": 0.9091,
+        "precision": 1.0,
         "recall": 1.0,
-        "f1": 0.9524
+        "f1": 1.0
       },
       "abstention_hits": "2/2"
     }
@@ -167,13 +168,14 @@
     }
   },
   "local_segmentation_eval": {
-    "dataset": "local_segmentation_eval_v1.json",
+    "dataset": "synthetic_regression_segmentation_v1",
     "docs_checked": 5,
+    "fixed_splitter_max_chars": 2500,
     "all_lossless_100pct": true,
-    "fixed_splitter_boundary_f1": 0.3333,
-    "headings_baseline_boundary_f1": 1.0,
-    "local_semantic_boundary_f1": 1.0,
-    "local_block_type_char_accuracy": 1.0
+    "fixed_splitter_boundary_f1": 0.05,
+    "headings_baseline_boundary_f1": 0.6909,
+    "local_semantic_boundary_f1": 0.8222,
+    "local_block_type_char_accuracy": 0.8147
   },
   "llm_benchmarks_from_legaltech": {
     "unseen-honest-v2-ab.json": {

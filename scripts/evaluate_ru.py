@@ -4,17 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from html import escape
 from pathlib import Path
 from typing import Any
 
-from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology, span_iou
+from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology, norm_matches_strict, span_iou
 from contract_ai.segmentation import decompose_document, split_blocks_fixed, split_blocks_headings
 
 ROOT = Path(__file__).resolve().parents[1]
-_ARTICLE_NUM_RE = re.compile(r"ст\.\s*(\d+(?:\.\d+)?)")
-_KOAP_PART_RE = re.compile(r"ч\.\s*(\d+(?:[–-]\d+)?)\s*ст\.\s*13\.11")
 
 
 def _score_case_set(
@@ -111,24 +108,6 @@ def _score_case_set(
     }
 
 
-def _norm_matches_strict(finding_article: str, finding_part: str, expected_article: str, expected_part: str) -> bool:
-    """Verify exact article number overlap and KoAP 13.11 part match."""
-    pred_arts = set(_ARTICLE_NUM_RE.findall(finding_article + " " + finding_part))
-    exp_arts = set(_ARTICLE_NUM_RE.findall(expected_article + " " + expected_part))
-    if not exp_arts or not (pred_arts & exp_arts):
-        return False
-    exp_koap = _KOAP_PART_RE.search(expected_part)
-    if exp_koap:
-        pred_koap = _KOAP_PART_RE.search(finding_part)
-        if not pred_koap:
-            return False
-        exp_p = exp_koap.group(1)
-        pred_p = pred_koap.group(1)
-        if exp_p != pred_p and exp_p not in pred_p.split("–") and exp_p not in pred_p.split("-"):
-            return False
-    return True
-
-
 def _evaluate_stress_cases(stress_cases: list[dict[str, Any]], variant: str) -> dict[str, Any]:
     hits = 0
     strict_norm_hits = 0
@@ -142,7 +121,14 @@ def _evaluate_stress_cases(stress_cases: list[dict[str, Any]], variant: str) -> 
         if matched:
             hits += 1
             if any(
-                _norm_matches_strict(f.legal_norm.article, f.legal_norm.part, sc["article"], sc["part"])
+                norm_matches_strict(
+                    f.legal_norm.law_code,
+                    f.legal_norm.article,
+                    f.legal_norm.part,
+                    sc["law_code"],
+                    sc["article"],
+                    sc["part"],
+                )
                 for f in matched
             ):
                 strict_norm_hits += 1
@@ -190,7 +176,7 @@ def _evaluate_local_segmentation(seg_path: Path) -> dict[str, Any]:
         ref_blocks = doc["reference_blocks"]
         ref_starts = [b["start"] for b in ref_blocks]
 
-        fixed = split_blocks_fixed(text, max_chars=400)
+        fixed = split_blocks_fixed(text, max_chars=2500)
         headings = split_blocks_headings(text)
         _, blocks, _, _, lossless = decompose_document(text, doc_type)
         all_lossless = all_lossless and lossless
@@ -209,8 +195,9 @@ def _evaluate_local_segmentation(seg_path: Path) -> dict[str, Any]:
         char_accs.append(correct_chars / max(len(text), 1))
 
     return {
-        "dataset": seg_path.name,
+        "dataset": payload.get("version", seg_path.name),
         "docs_checked": len(docs),
+        "fixed_splitter_max_chars": 2500,
         "all_lossless_100pct": all_lossless,
         "fixed_splitter_boundary_f1": round(sum(fixed_f1s) / len(fixed_f1s), 4),
         "headings_baseline_boundary_f1": round(sum(head_f1s) / len(head_f1s), 4),
@@ -248,13 +235,13 @@ def write_ru_svg(out_path: Path, report: dict[str, Any]) -> None:
             "LLM v6+Harness",
         ),
         (
-            "independent_eval_v1 (frozen) · Loc F1",
+            "independent_eval_v1 (synthetic) · Loc F1",
             ind["local_baseline"]["localization"]["f1"],
             "#9aa7b2",
             "Local Baseline",
         ),
         (
-            "independent_eval_v1 (frozen) · Loc F1",
+            "independent_eval_v1 (synthetic) · Loc F1",
             ind["local_main"]["localization"]["f1"],
             "#28658c",
             "Local Main (v6)",
@@ -326,7 +313,11 @@ def main() -> None:
             "local_main": _score_case_set(blind, "local_main"),
         },
         "independent_eval_v1": {
-            "role": "independent_frozen_rules_test_set",
+            "role": "synthetic_author_regression_set",
+            "note": (
+                "Author-constructed 20-case synthetic regression suite (10 positive pairs); "
+                "not proof of broad generalization."
+            ),
             "local_baseline": _score_case_set(indep, "local_baseline"),
             "local_main": _score_case_set(indep, "local_main"),
         },

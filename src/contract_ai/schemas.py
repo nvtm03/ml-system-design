@@ -29,7 +29,7 @@ class Edge(BaseModel):
     id: str
     source_id: str
     target_id: str
-    relation: Literal["contradiction", "dependency", "exception", "cross_reference"]
+    relation: Literal["contradiction", "potential_conflict", "dependency", "exception", "cross_reference"]
     description: str
 
 

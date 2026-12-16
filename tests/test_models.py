@@ -10,7 +10,7 @@ import pytest
 
 from contract_ai.cuad_models import predict_cuad_categories
 from contract_ai.pii import mask_pii, unmask_pii
-from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology, span_iou
+from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology, norm_matches_strict, span_iou
 from contract_ai.schemas import Block
 from contract_ai.segmentation import decompose_document
 
@@ -131,3 +131,89 @@ def test_localization_iou_rejects_non_overlapping_quote():
     assert span_iou(318, 510, 511, 765) == 0.0
     assert span_iou(511, 765, 511, 765) == 1.0
     assert span_iou(511, 600, 511, 765) >= 0.30
+
+
+def test_norm_matches_strict_rejects_wrong_base_law_or_article():
+    """Regression 3.2: KoAP part overlap must not mask wrong primary law/article."""
+    assert (
+        norm_matches_strict(
+            "152-ФЗ / КоАП РФ",
+            "ст. 5 (ч. 7), ст. 6 (ч. 3) 152-ФЗ",
+            "ч. 2 ст. 13.11 КоАП РФ",
+            "152-ФЗ / КоАП РФ",
+            "ст. 5 (ч. 7), ст. 6 (ч. 3), ст. 9 (ч. 1); ст. 13.11 КоАП РФ",
+            "ч. 2 ст. 13.11 КоАП РФ",
+        )
+        is True
+    )
+    assert (
+        norm_matches_strict(
+            "ГК РФ / КоАП РФ",
+            "ст. 999 ГК РФ",
+            "ч. 2 ст. 13.11 КоАП РФ",
+            "152-ФЗ / КоАП РФ",
+            "ст. 5 (ч. 7), ст. 6 (ч. 3), ст. 9 (ч. 1); ст. 13.11 КоАП РФ",
+            "ч. 2 ст. 13.11 КоАП РФ",
+        )
+        is False
+    )
+    assert (
+        norm_matches_strict(
+            "152-ФЗ / КоАП РФ",
+            "ст. 999 152-ФЗ",
+            "ч. 2 ст. 13.11 КоАП РФ",
+            "152-ФЗ / КоАП РФ",
+            "ст. 5 (ч. 7), ст. 6 (ч. 3) 152-ФЗ",
+            "ч. 2 ст. 13.11 КоАП РФ",
+        )
+        is False
+    )
+    assert (
+        norm_matches_strict(
+            "152-ФЗ / КоАП РФ",
+            "ст. 5 (ч. 7) 152-ФЗ",
+            "ч. 8 ст. 13.11 КоАП РФ",
+            "152-ФЗ / КоАП РФ",
+            "ст. 5 (ч. 7) 152-ФЗ",
+            "ч. 2 ст. 13.11 КоАП РФ",
+        )
+        is False
+    )
+
+
+def test_ru_neutral_intentional_liability_and_substring_es_no_false_positive():
+    """Regression 3.4: full liability for intent and 'ес' inside 'осуществляет' must not trigger risks."""
+    s1 = "За умышленное нарушение стороны отвечают в полном объеме."
+    s2 = "Заказчик осуществляет оплату без оценки результата."
+    for text in (s1, s2):
+        _, blocks, _, _, _ = decompose_document(text, "terms")
+        findings, oqs, edges = analyze_risks_methodology(blocks)
+        assert findings == []
+        assert oqs == []
+        assert edges == []
+
+
+def test_canonical_risky_pair_emits_potential_conflict_not_contradiction():
+    """Regression 3.5: heuristic conflict over canonical pair emits potential_conflict for HITL review."""
+    b1 = Block(
+        id="b001",
+        block_type="term_and_retention",
+        title="Срок хранения",
+        summary="Срок хранения",
+        start=0,
+        end=45,
+        text="Персональные данные хранятся бессрочно.",
+    )
+    b2 = Block(
+        id="b002",
+        block_type="withdrawal_procedure",
+        title="Отзыв согласия",
+        summary="Отзыв согласия",
+        start=45,
+        end=110,
+        text="Отзыв согласия принимается исключительно в нотариальной форме.",
+    )
+    findings, _, conflict_edges = analyze_risks_methodology([b1, b2])
+    assert len(findings) >= 2
+    assert len(conflict_edges) == 1
+    assert conflict_edges[0].relation == "potential_conflict"
