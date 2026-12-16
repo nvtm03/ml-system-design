@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="500">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="28" font-family="sans-serif" font-size="18" font-weight="bold">Load Test Latency (p50 / p95 / p99 ms) vs Concurrency</text>
+<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#444">FastAPI + Uvicorn (1 worker) · Local CPU + SQLite WAL · Green=p50 | Blue=p95 | Red=p99</text>
+<text x="16" y="95" font-family="sans-serif" font-size="12">Cold Analyze C=1</text>
+<rect x="230" y="77" width="7.09" height="8" fill="#c0392b"/>
+<rect x="230" y="87" width="2.70" height="8" fill="#28658c"/>
+<rect x="230" y="97" width="2.08" height="8" fill="#1f6f5b"/>
+<text x="245.09" y="93" font-family="sans-serif" font-size="11">p50=1.3 / p95=1.7 / p99=4.4 ms</text>
+<text x="16" y="133" font-family="sans-serif" font-size="12">Cold Analyze C=5</text>
+<rect x="230" y="115" width="11.40" height="8" fill="#c0392b"/>
+<rect x="230" y="125" width="10.72" height="8" fill="#28658c"/>
+<rect x="230" y="135" width="5.64" height="8" fill="#1f6f5b"/>
+<text x="249.40" y="131" font-family="sans-serif" font-size="11">p50=3.5 / p95=6.6 / p99=7.1 ms</text>
+<text x="16" y="171" font-family="sans-serif" font-size="12">Cold Analyze C=10</text>
+<rect x="230" y="153" width="41.77" height="8" fill="#c0392b"/>
+<rect x="230" y="163" width="29.08" height="8" fill="#28658c"/>
+<rect x="230" y="173" width="10.75" height="8" fill="#1f6f5b"/>
+<text x="279.77" y="169" font-family="sans-serif" font-size="11">p50=6.7 / p95=18.0 / p99=25.9 ms</text>
+<text x="16" y="209" font-family="sans-serif" font-size="12">Cold Analyze C=25</text>
+<rect x="230" y="191" width="187.35" height="8" fill="#c0392b"/>
+<rect x="230" y="201" width="141.47" height="8" fill="#28658c"/>
+<rect x="230" y="211" width="55.56" height="8" fill="#1f6f5b"/>
+<text x="425.35" y="207" font-family="sans-serif" font-size="11">p50=34.4 / p95=87.6 / p99=116.0 ms</text>
+<text x="16" y="247" font-family="sans-serif" font-size="12">Cold Analyze C=50</text>
+<rect x="230" y="229" width="600.00" height="8" fill="#c0392b"/>
+<rect x="230" y="239" width="403.60" height="8" fill="#28658c"/>
+<rect x="230" y="249" width="108.16" height="8" fill="#1f6f5b"/>
+<text x="838.00" y="245" font-family="sans-serif" font-size="11">p50=67.0 / p95=249.9 / p99=371.6 ms</text>
+<text x="16" y="285" font-family="sans-serif" font-size="12">Warm Analyze C=1</text>
+<rect x="230" y="267" width="2.20" height="8" fill="#c0392b"/>
+<rect x="230" y="277" width="2.18" height="8" fill="#28658c"/>
+<rect x="230" y="287" width="1.78" height="8" fill="#1f6f5b"/>
+<text x="240.20" y="283" font-family="sans-serif" font-size="11">p50=1.1 / p95=1.4 / p99=1.4 ms</text>
+<text x="16" y="323" font-family="sans-serif" font-size="12">Warm Analyze C=5</text>
+<rect x="230" y="305" width="18.15" height="8" fill="#c0392b"/>
+<rect x="230" y="315" width="15.03" height="8" fill="#28658c"/>
+<rect x="230" y="325" width="5.55" height="8" fill="#1f6f5b"/>
+<text x="256.15" y="321" font-family="sans-serif" font-size="11">p50=3.4 / p95=9.3 / p99=11.2 ms</text>
+<text x="16" y="361" font-family="sans-serif" font-size="12">Warm Analyze C=10</text>
+<rect x="230" y="343" width="53.01" height="8" fill="#c0392b"/>
+<rect x="230" y="353" width="21.30" height="8" fill="#28658c"/>
+<rect x="230" y="363" width="14.34" height="8" fill="#1f6f5b"/>
+<text x="291.01" y="359" font-family="sans-serif" font-size="11">p50=8.9 / p95=13.2 / p99=32.8 ms</text>
+<text x="16" y="399" font-family="sans-serif" font-size="12">Warm Analyze C=25</text>
+<rect x="230" y="381" width="196.95" height="8" fill="#c0392b"/>
+<rect x="230" y="391" width="159.49" height="8" fill="#28658c"/>
+<rect x="230" y="401" width="60.46" height="8" fill="#1f6f5b"/>
+<text x="434.95" y="397" font-family="sans-serif" font-size="11">p50=37.4 / p95=98.8 / p99=122.0 ms</text>
+<text x="16" y="437" font-family="sans-serif" font-size="12">Warm Analyze C=50</text>
+<rect x="230" y="419" width="579.64" height="8" fill="#c0392b"/>
+<rect x="230" y="429" width="354.76" height="8" fill="#28658c"/>
+<rect x="230" y="439" width="115.31" height="8" fill="#1f6f5b"/>
+<text x="817.64" y="435" font-family="sans-serif" font-size="11">p50=71.4 / p95=219.7 / p99=359.0 ms</text>
+</svg>

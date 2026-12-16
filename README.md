@@ -40,11 +40,13 @@
 │   ├── cuad_model_eval.json         # Метрики Baseline vs Main на CUAD v1 (ДЗ №3)
 │   ├── ru_model_eval.json           # Метрики Baseline vs Main на корпусе РФ (ДЗ №3)
 │   ├── legaltech_llm_benchmarks.json # Сводка верифицированных LLM A/B-метрик
-│   └── figures/                     # SVG-графики EDA и оценки моделей
+│   ├── load_test_results.json       # Результаты нагрузочного тестирования (ДЗ №4)
+│   └── figures/                     # SVG-графики EDA, моделей и нагрузки
 ├── scripts/
 │   ├── eda.py                       # Воспроизводимый скрипт EDA (stdlib-only)
 │   ├── train_models.py              # Обучение и оценка CUAD Baseline vs Main (ДЗ №3)
-│   └── evaluate_ru.py               # Оценка RU-моделей и построение графиков (ДЗ №3)
+│   ├── evaluate_ru.py               # Оценка RU-моделей и построение графиков (ДЗ №3)
+│   └── load_test.py                 # Нагрузочное тестирование FastAPI (ДЗ №4)
 ├── src/
 │   └── contract_ai/
 │       ├── __init__.py              # Исходный пакет проекта
@@ -54,9 +56,17 @@
 │       ├── segmentation.py          # Lossless-сегментация и граф связей блоков
 │       ├── cuad_models.py           # Обучение/инференс CUAD (Baseline vs Main)
 │       ├── ru_risk.py               # RU Baseline vs Main (decision tree + open_questions)
-│       └── llm_adapter.py           # Отказоустойчивый адаптер Google Gemini API
+│       ├── llm_adapter.py           # Отказоустойчивый адаптер Google Gemini API
+│       └── api/                     # FastAPI-сервис инференса (ДЗ №4)
+│           ├── __init__.py
+│           ├── app.py               # Эндпоинты (/health, /decompose, /analyze, /extract-file)
+│           ├── extract.py           # Парсер .txt / .docx
+│           └── store.py             # SQLite WAL кэш и хранилище задач
 ├── tests/
-│   └── test_models.py               # Автотесты ML/NLP модулей
+│   ├── test_models.py               # Автотесты ML/NLP модулей
+│   └── test_api.py                  # Интеграционные тесты FastAPI-сервиса
+├── Dockerfile                       # Образ инференс-сервиса (uv + Python 3.13)
+├── docker-compose.yml               # Локальный запуск контейнера с volume artifacts/runtime
 ├── .gitignore                       # Исключения Git (.env, .venv, data/raw/*, artifacts/*.joblib)
 ├── .pre-commit-config.yaml          # Конфигурация pre-commit хуков и Ruff
 ├── CONTRIBUTING.md                  # Правила контрибьюции, использования линтеров и Git-воркфлоу
@@ -91,6 +101,12 @@ uv run python scripts/eda.py data/raw/CUADv1.json --ru-dir data/ru_legal
 uv run python scripts/train_models.py
 uv run python scripts/evaluate_ru.py
 uv run pytest -v
+
+# 7. Запуск сервиса инференса и нагрузочного тестирования (ДЗ №4)
+uv run uvicorn contract_ai.api.app:app --host 0.0.0.0 --port 8000
+uv run python scripts/load_test.py
+# Или через Docker:
+docker compose up --build
 ```
 
 ---

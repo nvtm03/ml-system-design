@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="530">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="28" font-family="sans-serif" font-size="18" font-weight="bold">Load Test Throughput (Requests / sec) across Concurrency Levels</text>
+<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#444">Concurrency C in {1, 5, 10, 25, 50} · 0% error rate across all stages</text>
+<text x="16" y="88" font-family="sans-serif" font-size="12">Cold /decompose C=1</text>
+<rect x="270" y="74" width="317.30" height="18" fill="#5c7a89"/>
+<text x="595.30" y="88" font-family="sans-serif" font-size="12">789.5 req/s</text>
+<text x="16" y="116" font-family="sans-serif" font-size="12">Cold /decompose C=5</text>
+<rect x="270" y="102" width="560.00" height="18" fill="#5c7a89"/>
+<text x="838.00" y="116" font-family="sans-serif" font-size="12">1393.4 req/s</text>
+<text x="16" y="144" font-family="sans-serif" font-size="12">Cold /decompose C=10</text>
+<rect x="270" y="130" width="473.38" height="18" fill="#5c7a89"/>
+<text x="751.38" y="144" font-family="sans-serif" font-size="12">1177.8 req/s</text>
+<text x="16" y="172" font-family="sans-serif" font-size="12">Cold /decompose C=25</text>
+<rect x="270" y="158" width="251.77" height="18" fill="#5c7a89"/>
+<text x="529.77" y="172" font-family="sans-serif" font-size="12">626.4 req/s</text>
+<text x="16" y="200" font-family="sans-serif" font-size="12">Cold /decompose C=50</text>
+<rect x="270" y="186" width="200.05" height="18" fill="#5c7a89"/>
+<text x="478.05" y="200" font-family="sans-serif" font-size="12">497.8 req/s</text>
+<text x="16" y="228" font-family="sans-serif" font-size="12">Cold /analyze C=1</text>
+<rect x="270" y="214" width="277.17" height="18" fill="#28658c"/>
+<text x="555.17" y="228" font-family="sans-serif" font-size="12">689.7 req/s</text>
+<text x="16" y="256" font-family="sans-serif" font-size="12">Cold /analyze C=5</text>
+<rect x="270" y="242" width="480.09" height="18" fill="#28658c"/>
+<text x="758.09" y="256" font-family="sans-serif" font-size="12">1194.5 req/s</text>
+<text x="16" y="284" font-family="sans-serif" font-size="12">Cold /analyze C=10</text>
+<rect x="270" y="270" width="420.67" height="18" fill="#28658c"/>
+<text x="698.67" y="284" font-family="sans-serif" font-size="12">1046.7 req/s</text>
+<text x="16" y="312" font-family="sans-serif" font-size="12">Cold /analyze C=25</text>
+<rect x="270" y="298" width="211.79" height="18" fill="#28658c"/>
+<text x="489.79" y="312" font-family="sans-serif" font-size="12">527.0 req/s</text>
+<text x="16" y="340" font-family="sans-serif" font-size="12">Cold /analyze C=50</text>
+<rect x="270" y="326" width="198.07" height="18" fill="#28658c"/>
+<text x="476.07" y="340" font-family="sans-serif" font-size="12">492.8 req/s</text>
+<text x="16" y="368" font-family="sans-serif" font-size="12">Warm /analyze (60% cache) C=1</text>
+<rect x="270" y="354" width="349.24" height="18" fill="#1f6f5b"/>
+<text x="627.24" y="368" font-family="sans-serif" font-size="12">869.0 req/s</text>
+<text x="16" y="396" font-family="sans-serif" font-size="12">Warm /analyze (60% cache) C=5</text>
+<rect x="270" y="382" width="396.04" height="18" fill="#1f6f5b"/>
+<text x="674.04" y="396" font-family="sans-serif" font-size="12">985.4 req/s</text>
+<text x="16" y="424" font-family="sans-serif" font-size="12">Warm /analyze (60% cache) C=10</text>
+<rect x="270" y="410" width="371.76" height="18" fill="#1f6f5b"/>
+<text x="649.76" y="424" font-family="sans-serif" font-size="12">925.0 req/s</text>
+<text x="16" y="452" font-family="sans-serif" font-size="12">Warm /analyze (60% cache) C=25</text>
+<rect x="270" y="438" width="206.71" height="18" fill="#1f6f5b"/>
+<text x="484.71" y="452" font-family="sans-serif" font-size="12">514.3 req/s</text>
+<text x="16" y="480" font-family="sans-serif" font-size="12">Warm /analyze (60% cache) C=50</text>
+<rect x="270" y="466" width="204.67" height="18" fill="#1f6f5b"/>
+<text x="482.67" y="480" font-family="sans-serif" font-size="12">509.3 req/s</text>
+</svg>
