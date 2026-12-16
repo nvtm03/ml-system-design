@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="466">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="28" font-family="sans-serif" font-size="18" font-weight="bold">RU Legal Risk Evaluation: Baselines vs Main Models</text>
+<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#444">unseen_honest_v2 (18 cases) and blind_holdout_v1 (12 cases) · Local + Verified LLM A/B</text>
+<text x="20" y="70" font-family="sans-serif" font-size="12" fill="#555">Grey=Local Baseline | Blue=Local Main (v6) | Orange=LLM Checklist | Green=LLM v6+Harness</text>
+<text x="14" y="106" font-family="sans-serif" font-size="11">unseen_honest_v2 · F1 [Local Baseline]</text>
+<rect x="270" y="92" width="350.00" height="18" fill="#9aa7b2"/>
+<text x="628.00" y="106" font-family="sans-serif" font-size="12">0.6250</text>
+<text x="14" y="134" font-family="sans-serif" font-size="11">unseen_honest_v2 · F1 [Local Main (v6)]</text>
+<rect x="270" y="120" width="560.00" height="18" fill="#28658c"/>
+<text x="838.00" y="134" font-family="sans-serif" font-size="12">1.0000</text>
+<text x="14" y="162" font-family="sans-serif" font-size="11">unseen_honest_v2 · F1 [LLM Checklist]</text>
+<rect x="270" y="148" width="438.26" height="18" fill="#d08c60"/>
+<text x="716.26" y="162" font-family="sans-serif" font-size="12">0.7826</text>
+<text x="14" y="190" font-family="sans-serif" font-size="11">unseen_honest_v2 · F1 [LLM v6 + Harness]</text>
+<rect x="270" y="176" width="530.54" height="18" fill="#1f6f5b"/>
+<text x="808.54" y="190" font-family="sans-serif" font-size="12">0.9474</text>
+<text x="14" y="218" font-family="sans-serif" font-size="11">unseen_honest_v2 · Clean Spec [Local Baseline]</text>
+<rect x="270" y="204" width="435.57" height="18" fill="#9aa7b2"/>
+<text x="713.57" y="218" font-family="sans-serif" font-size="12">0.7778</text>
+<text x="14" y="246" font-family="sans-serif" font-size="11">unseen_honest_v2 · Clean Spec [Local Main (v6)]</text>
+<rect x="270" y="232" width="560.00" height="18" fill="#28658c"/>
+<text x="838.00" y="246" font-family="sans-serif" font-size="12">1.0000</text>
+<text x="14" y="274" font-family="sans-serif" font-size="11">unseen_honest_v2 · Clean Spec [LLM Checklist]</text>
+<rect x="270" y="260" width="248.86" height="18" fill="#d08c60"/>
+<text x="526.86" y="274" font-family="sans-serif" font-size="12">0.4444</text>
+<text x="14" y="302" font-family="sans-serif" font-size="11">unseen_honest_v2 · Clean Spec [LLM v6 + Harness]</text>
+<rect x="270" y="288" width="497.78" height="18" fill="#1f6f5b"/>
+<text x="775.78" y="302" font-family="sans-serif" font-size="12">0.8889</text>
+<text x="14" y="330" font-family="sans-serif" font-size="11">blind_holdout_v1 · F1 [Local Baseline]</text>
+<rect x="270" y="316" width="516.94" height="18" fill="#9aa7b2"/>
+<text x="794.94" y="330" font-family="sans-serif" font-size="12">0.9231</text>
+<text x="14" y="358" font-family="sans-serif" font-size="11">blind_holdout_v1 · F1 [Local Main (v6)]</text>
+<rect x="270" y="344" width="560.00" height="18" fill="#28658c"/>
+<text x="838.00" y="358" font-family="sans-serif" font-size="12">1.0000</text>
+<text x="14" y="386" font-family="sans-serif" font-size="11">blind_holdout_v1 · F1 [LLM Checklist]</text>
+<rect x="270" y="372" width="479.98" height="18" fill="#d08c60"/>
+<text x="757.98" y="386" font-family="sans-serif" font-size="12">0.8571</text>
+<text x="14" y="414" font-family="sans-serif" font-size="11">blind_holdout_v1 · F1 [LLM v6 + Harness]</text>
+<rect x="270" y="400" width="560.00" height="18" fill="#1f6f5b"/>
+<text x="838.00" y="414" font-family="sans-serif" font-size="12">1.0000</text>
+</svg>

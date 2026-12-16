@@ -1,0 +1,361 @@
+{
+  "data_stats": {
+    "raw_documents": 510,
+    "deduped_documents": 509,
+    "duplicates_removed": 1,
+    "categories": 41,
+    "train_docs": 356,
+    "val_docs": 76,
+    "test_docs": 77
+  },
+  "baseline": {
+    "name": "Tfidf(word 1,1) + OneVsRest(LogisticRegression, thr=0.5)",
+    "macro_f1": 0.2164,
+    "micro_f1": 0.6663,
+    "weighted_f1": 0.5217,
+    "macro_pr_auc": 0.5329,
+    "priority_risk_recall": 0.5056,
+    "train_time_s": 1.355,
+    "infer_ms_per_doc": 0.09
+  },
+  "main": {
+    "name": "FeatureUnion(word 1-2 + char_wb 3-5) + LinearSVC(balanced) + val-tuned thresholds",
+    "macro_f1": 0.6123,
+    "micro_f1": 0.7644,
+    "weighted_f1": 0.7943,
+    "macro_pr_auc": 0.6911,
+    "priority_risk_recall": 0.8619,
+    "train_time_s": 28.643,
+    "infer_ms_per_doc": 0.67
+  },
+  "top_improvements": [
+    {
+      "category": "Warranty Duration",
+      "baseline_f1": 0.0,
+      "main_f1": 0.8276,
+      "delta_f1": 0.8276
+    },
+    {
+      "category": "Ip Ownership Assignment",
+      "baseline_f1": 0.0,
+      "main_f1": 0.8085,
+      "delta_f1": 0.8085
+    },
+    {
+      "category": "Irrevocable Or Perpetual License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.8,
+      "delta_f1": 0.8
+    },
+    {
+      "category": "Uncapped Liability",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7907,
+      "delta_f1": 0.7907
+    },
+    {
+      "category": "Non-Transferable License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7843,
+      "delta_f1": 0.7843
+    },
+    {
+      "category": "Revenue/Profit Sharing",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7805,
+      "delta_f1": 0.7805
+    },
+    {
+      "category": "Exclusivity",
+      "baseline_f1": 0.0,
+      "main_f1": 0.72,
+      "delta_f1": 0.72
+    },
+    {
+      "category": "Insurance",
+      "baseline_f1": 0.0714,
+      "main_f1": 0.7843,
+      "delta_f1": 0.7129
+    }
+  ],
+  "hardest_categories": [
+    {
+      "category": "Affiliate License-Licensor",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "No-Solicit Of Customers",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Price Restrictions",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Liquidated Damages",
+      "baseline_f1": 0.0,
+      "main_f1": 0.1538,
+      "delta_f1": 0.1538
+    },
+    {
+      "category": "Third Party Beneficiary",
+      "baseline_f1": 0.0,
+      "main_f1": 0.1818,
+      "delta_f1": 0.1818
+    }
+  ],
+  "per_category_comparison": [
+    {
+      "category": "Warranty Duration",
+      "baseline_f1": 0.0,
+      "main_f1": 0.8276,
+      "delta_f1": 0.8276
+    },
+    {
+      "category": "Ip Ownership Assignment",
+      "baseline_f1": 0.0,
+      "main_f1": 0.8085,
+      "delta_f1": 0.8085
+    },
+    {
+      "category": "Irrevocable Or Perpetual License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.8,
+      "delta_f1": 0.8
+    },
+    {
+      "category": "Uncapped Liability",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7907,
+      "delta_f1": 0.7907
+    },
+    {
+      "category": "Non-Transferable License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7843,
+      "delta_f1": 0.7843
+    },
+    {
+      "category": "Revenue/Profit Sharing",
+      "baseline_f1": 0.0,
+      "main_f1": 0.7805,
+      "delta_f1": 0.7805
+    },
+    {
+      "category": "Exclusivity",
+      "baseline_f1": 0.0,
+      "main_f1": 0.72,
+      "delta_f1": 0.72
+    },
+    {
+      "category": "Insurance",
+      "baseline_f1": 0.0714,
+      "main_f1": 0.7843,
+      "delta_f1": 0.7129
+    },
+    {
+      "category": "Joint Ip Ownership",
+      "baseline_f1": 0.0,
+      "main_f1": 0.6667,
+      "delta_f1": 0.6667
+    },
+    {
+      "category": "Rofr/Rofo/Rofn",
+      "baseline_f1": 0.0,
+      "main_f1": 0.6452,
+      "delta_f1": 0.6452
+    },
+    {
+      "category": "Minimum Commitment",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5957,
+      "delta_f1": 0.5957
+    },
+    {
+      "category": "Change Of Control",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5882,
+      "delta_f1": 0.5882
+    },
+    {
+      "category": "Renewal Term",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5614,
+      "delta_f1": 0.5614
+    },
+    {
+      "category": "Affiliate License-Licensee",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5556,
+      "delta_f1": 0.5556
+    },
+    {
+      "category": "Non-Disparagement",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5556,
+      "delta_f1": 0.5556
+    },
+    {
+      "category": "Covenant Not To Sue",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5366,
+      "delta_f1": 0.5366
+    },
+    {
+      "category": "No-Solicit Of Employees",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5263,
+      "delta_f1": 0.5263
+    },
+    {
+      "category": "Non-Compete",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5143,
+      "delta_f1": 0.5143
+    },
+    {
+      "category": "Source Code Escrow",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5,
+      "delta_f1": 0.5
+    },
+    {
+      "category": "Unlimited/All-You-Can-Eat-License",
+      "baseline_f1": 0.0,
+      "main_f1": 0.5,
+      "delta_f1": 0.5
+    },
+    {
+      "category": "Post-Termination Services",
+      "baseline_f1": 0.1429,
+      "main_f1": 0.6364,
+      "delta_f1": 0.4935
+    },
+    {
+      "category": "Termination For Convenience",
+      "baseline_f1": 0.0741,
+      "main_f1": 0.5532,
+      "delta_f1": 0.4791
+    },
+    {
+      "category": "Most Favored Nation",
+      "baseline_f1": 0.0,
+      "main_f1": 0.4286,
+      "delta_f1": 0.4286
+    },
+    {
+      "category": "Notice Period To Terminate Renewal",
+      "baseline_f1": 0.0,
+      "main_f1": 0.4262,
+      "delta_f1": 0.4262
+    },
+    {
+      "category": "Competitive Restriction Exception",
+      "baseline_f1": 0.0,
+      "main_f1": 0.4,
+      "delta_f1": 0.4
+    },
+    {
+      "category": "Volume Restriction",
+      "baseline_f1": 0.0,
+      "main_f1": 0.2308,
+      "delta_f1": 0.2308
+    },
+    {
+      "category": "Third Party Beneficiary",
+      "baseline_f1": 0.0,
+      "main_f1": 0.1818,
+      "delta_f1": 0.1818
+    },
+    {
+      "category": "Audit Rights",
+      "baseline_f1": 0.5926,
+      "main_f1": 0.7742,
+      "delta_f1": 0.1816
+    },
+    {
+      "category": "Liquidated Damages",
+      "baseline_f1": 0.0,
+      "main_f1": 0.1538,
+      "delta_f1": 0.1538
+    },
+    {
+      "category": "License Grant",
+      "baseline_f1": 0.7692,
+      "main_f1": 0.8889,
+      "delta_f1": 0.1197
+    },
+    {
+      "category": "Cap On Liability",
+      "baseline_f1": 0.7475,
+      "main_f1": 0.8101,
+      "delta_f1": 0.0626
+    },
+    {
+      "category": "Governing Law",
+      "baseline_f1": 0.9306,
+      "main_f1": 0.9706,
+      "delta_f1": 0.04
+    },
+    {
+      "category": "Anti-Assignment",
+      "baseline_f1": 0.8462,
+      "main_f1": 0.878,
+      "delta_f1": 0.0318
+    },
+    {
+      "category": "Expiration Date",
+      "baseline_f1": 0.8921,
+      "main_f1": 0.9118,
+      "delta_f1": 0.0197
+    },
+    {
+      "category": "Effective Date",
+      "baseline_f1": 0.8593,
+      "main_f1": 0.8657,
+      "delta_f1": 0.0064
+    },
+    {
+      "category": "Agreement Date",
+      "baseline_f1": 0.9524,
+      "main_f1": 0.9583,
+      "delta_f1": 0.0059
+    },
+    {
+      "category": "Affiliate License-Licensor",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Document Name",
+      "baseline_f1": 1.0,
+      "main_f1": 1.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "No-Solicit Of Customers",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Parties",
+      "baseline_f1": 0.9935,
+      "main_f1": 0.9935,
+      "delta_f1": 0.0
+    },
+    {
+      "category": "Price Restrictions",
+      "baseline_f1": 0.0,
+      "main_f1": 0.0,
+      "delta_f1": 0.0
+    }
+  ]
+}

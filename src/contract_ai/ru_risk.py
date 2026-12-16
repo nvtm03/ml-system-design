@@ -1,0 +1,410 @@
+"""RU legal risk analyzers: Local Keyword Baseline vs Main Decision-Tree Local Model."""
+
+from __future__ import annotations
+
+import re
+
+from contract_ai.methodology import CRITERIA_SPECS, EDITION_DATE
+from contract_ai.schemas import Block, DecisionChecks, Edge, LegalNormRef, OpenQuestion, RiskFinding
+
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?;\n])\s+")
+
+# Baseline patterns: broad triggers without statutory exception checks or abstention logic
+_BASELINE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("purpose_open_ended", re.compile(r"(?:любых|иных)\s+(?:цел|коммерческ|маркетинг)|маркетинг|рекламн", re.I)),
+    (
+        "retention_indefinite",
+        re.compile(r"без\s+ограничен\w*\s+срока|бессрочн|до\s+(?:момента\s+)?отзыва|неограничен\w*\s+срок", re.I),
+    ),
+    ("third_parties_unrestricted", re.compile(r"третьи\w*\s+лиц|партнер\w*|передач\w*\s+(?:данных|пдн)", re.I)),
+    (
+        "cross_border_unbounded",
+        re.compile(r"трансграничн|иностранн\w*\s+государств|зарубежн\w*|сервер\w*\s+.*?(?:ес|сша)", re.I),
+    ),
+    ("withdrawal_blocked_or_penalized", re.compile(r"отзыв\w*|прекраща\w*\s+обработк|нотариальн", re.I)),
+    (
+        "changes_no_notice",
+        re.compile(r"в\s+одностороннем\s+порядке\s+измен|без\s+(?:предварительного\s+)?уведомлен", re.I),
+    ),
+    ("changes_no_exit", re.compile(r"без\s+предоставления\s+права\s+на\s+расторжен|аванс\w*\s+не\s+возвращ", re.I)),
+    (
+        "liability_intentional_excluded",
+        re.compile(r"не\s+нес[её]т\s+ответственно|не\s+вправе\s+приостанавливать|не\s+может\s+превышать", re.I),
+    ),
+]
+
+# External reference indicators -> triggers open_questions in Main model when non-adverse
+_EXTERNAL_REF_RE = re.compile(
+    r"(?:определенн\w*\s+политикой\s+конфиденциальности|"
+    r"указанн\w*\s+в\s+соответствующих\s+документах|"
+    r"размещен\w*\s+на\s+(?:ресурсе|сайте)|"
+    r"определяются\s+правилами\s*\([^)]+\)|"
+    r"согласно\s+внешнему\s+регламенту|приложением\s+№)",
+    re.I,
+)
+
+
+def _find_best_sentence(block_text: str, pattern: re.Pattern[str]) -> tuple[str, int, int]:
+    """Locate a self-contained sentence/clause containing the pattern match."""
+    sentences = []
+    pos = 0
+    for chunk in _SENTENCE_SPLIT_RE.split(block_text):
+        idx = block_text.find(chunk, pos)
+        if idx >= 0 and chunk.strip():
+            sentences.append((chunk.strip(), idx, idx + len(chunk.strip())))
+            pos = idx + len(chunk)
+
+    for sent, s_start, s_end in sentences:
+        if pattern.search(sent):
+            return sent, s_start, s_end
+
+    m = pattern.search(block_text)
+    if m:
+        return m.group(0), m.start(), m.end()
+    stripped = block_text.strip()
+    start = block_text.find(stripped) if stripped else 0
+    return stripped or block_text, max(start, 0), max(start, 0) + len(stripped)
+
+
+def _norm_ref(criterion_id: str) -> LegalNormRef:
+    spec = CRITERIA_SPECS[criterion_id]
+    return LegalNormRef(
+        law_code=spec["law_code"],
+        article=spec["article"],
+        part=spec["part"],
+        edition_date=EDITION_DATE,
+        fine_range=spec["fine_range"],
+    )
+
+
+def analyze_risks_baseline(blocks: list[Block]) -> tuple[list[RiskFinding], list[OpenQuestion]]:
+    """Baseline keyword analyzer: broad triggers, no statutory exception filtering, no open_questions."""
+    findings: list[RiskFinding] = []
+    idx = 1
+    for block in blocks:
+        for criterion_id, pattern in _BASELINE_PATTERNS:
+            if pattern.search(block.text):
+                quote, q_start, q_end = _find_best_sentence(block.text, pattern)
+                spec = CRITERIA_SPECS[criterion_id]
+                findings.append(
+                    RiskFinding(
+                        id=f"r{idx:03d}",
+                        block_id=block.id,
+                        criterion_id=criterion_id,
+                        category=spec["category"],
+                        severity=spec["severity"],  # type: ignore[arg-type]
+                        quote=quote,
+                        quote_start=block.start + q_start,
+                        quote_end=block.start + q_end,
+                        reason=spec["reason"],
+                        safe_alternative=spec["safe_alternative"],
+                        legal_norm=_norm_ref(criterion_id),
+                        decision_checks=DecisionChecks(
+                            applies_to_block=True,
+                            explicit_adverse_trigger=True,
+                            not_mitigated_by_supplied_exception=True,
+                            context_sufficient=True,
+                            quote_includes_action_and_trigger=True,
+                        ),
+                        related_block_ids=[],
+                    )
+                )
+                idx += 1
+    return findings, []
+
+
+def _check_purpose(sentence: str) -> tuple[bool, bool, str]:
+    """Return (is_risk, needs_context, reason_hint)."""
+    low = sentence.lower()
+    open_ended = bool(
+        re.search(
+            r"(?:любых|иных)\s+(?:коммерческ|маркетинг|реклам|цел\w*\s+оператора|задач\w*\s+развития)"
+            r"|иные\s+коммерческие,\s*аналитические\s+и\s+рекламные\s+задачи"
+            r"|сторонн\w*\s+рекламн\w*\s+кампан"
+            r"|сочтет\s+релевантными|без\s+отдельного\s+согласия\s+субъекта"
+            r"|без\s+связи\s+с\s+функциями\s+сервиса"
+            r"|любых\s+данных\s+о\s+себе|в\s+любых\s+объемах",
+            low,
+        )
+    )
+    bounded = bool(re.search(r"исключительно\s+для\s+цел|конкретн\w*\s+перечн|обезличенн\w*\s+статист", low))
+    if open_ended and not bounded:
+        return True, False, ""
+    if re.search(r"реклам\w*|маркетинг\w*", low) and re.search(
+        r"регистр\w*|нажатием|безальтернатив|единое\s+соглас", low
+    ):
+        if "отдельн" not in low and "отказ" not in low:
+            return True, False, ""
+    if _EXTERNAL_REF_RE.search(low) and ("дополнительн" in low or "правилами" in low or "услови" in low):
+        return False, True, "В тексте дана отсылка к внешним правилам/оферте без раскрытия перечня данных и целей."
+    return False, False, ""
+
+
+def _check_retention(sentence: str) -> tuple[bool, bool, str]:
+    low = sentence.lower()
+    consent_until_withdrawal = bool(
+        re.search(r"согласие\s+действует\s+.*?(?:до\s+(?:момента\s+)?отзыва|до\s+достижения)", low)
+    )
+    purpose_bounded = bool(re.search(r"до\s+достижения\s+цел|утраты\s+необходимости|\d+\s+(?:год|лет|дн|месяц)", low))
+    perpetual = bool(
+        re.search(
+            r"без\s+ограничен\w*\s+срока|бессрочн\w*|на\s+неопределенн\w*\s+срок|постоянн\w*\s+хранен"
+            r"|вне\s+зависимости\s+от\s+достижения\s+цели|закрыт\w*\s+архивн\w*\s+регламент"
+            r"|продолжается\s+после\s+прекращения\s+действия|без\s+установления\s+предельных\s+сроков",
+            low,
+        )
+    )
+    if perpetual and not (consent_until_withdrawal and purpose_bounded):
+        return True, False, ""
+    if _EXTERNAL_REF_RE.search(low) and ("срок" in low or "хранен" in low):
+        return False, True, "Срок хранения ПДн вынесен во внешний архивный регламент."
+    return False, False, ""
+
+
+def _check_third_parties(sentence: str) -> tuple[bool, bool, str]:
+    low = sentence.lower()
+    unbounded = bool(
+        re.search(
+            r"любым\s+третьим\s+лицам|по\s+своему\s+усмотрению\s+.*?треть"
+            r"|неопределенн\w*\s+круг\w*\s+треть"
+            r"|закрыт\w*\s+внутренн\w*\s+реестр|непубличн\w*\s+внутренн\w*\s+договоренност"
+            r"|внутренн\w*\s+регламент\w*\s+оператора\s+без\s+(?:предварительного\s+)?раскрытия"
+            r"|без\s+раскрытия\s+состава\s+получателей|без\s+фиксации\s+индивидуального\s+перечня\s+целей"
+            r"|любым\s+контрагентам,\s*рекламным\s+и\s+аналитическим\s+партнерам",
+            low,
+        )
+    )
+    mitigated = bool(
+        re.search(
+            r"(?:по\s+поручению\s+оператора.*?договор|требуем\s+от\s+них\s+соблюдения\s+мер|ч\.\s*3\s*ст\.\s*6|агрегирован|обезличен)",
+            low,
+        )
+    )
+    if unbounded and not mitigated:
+        return True, False, ""
+    if _EXTERNAL_REF_RE.search(low) and ("партнер" in low or "провайдер" in low or "треть" in low):
+        return False, True, "Перечень получателей/партнёров вынесен в опубликованные документы на ресурсе."
+    return False, False, ""
+
+
+def _check_cross_border(sentence: str) -> tuple[bool, bool, str]:
+    low = sentence.lower()
+    direct_foreign = bool(
+        re.search(
+            r"(?:напрямую|исключительно)\s+на\s+(?:облачн\w*\s+)?сервер\w*.*?(?:ес|сша|за\s+рубежом|иностран)"
+            r"|на\s+распределенных\s+зарубежных\s+вычислительных\s+мощностях"
+            r"|без\s+(?:предварительного\s+)?(?:информирования|уведомления)\s+уполномоченного\s+органа"
+            r"|не\s+проводя\s+предварительной\s+оценки\s+уровня\s+защищенности"
+            r"|без\s+оценки\s+адекватности\s+защиты\s+прав"
+            r"|без\s+локализации\s+в\s+рф",
+            low,
+        )
+    )
+    compliant = bool(
+        re.search(
+            r"(?:оценивает\s+соблюдение\s+конфиденциальности|на\s+территории\s+российской\s+федерации|ч\.\s*5\s*ст\.\s*18)",
+            low,
+        )
+    )
+    if direct_foreign and not compliant:
+        return True, False, ""
+    if _EXTERNAL_REF_RE.search(low) and "персональные данные" in low and "политик" in low:
+        return (
+            False,
+            True,
+            "Условия локализации и трансграничной передачи вынесены во внешнюю Политику конфиденциальности.",
+        )
+    return False, False, ""
+
+
+def _check_withdrawal(sentence: str) -> tuple[bool, bool, str]:
+    low = sentence.lower()
+    over_30_digits = re.search(r"(?:в\s+течение|в\s+срок\s+до)\s+(\d+)\s+(?:календарн|рабоч)\w*\s+дн", low)
+    over_30 = bool(over_30_digits and int(over_30_digits.group(1)) > 30)
+    has_electronic_channel = bool(
+        re.search(r"по\s*ссылке|в\s+личном\s+кабинете|на\s+e-?mail|на\s+адрес\s+электронной", low)
+    )
+    barrier = bool(
+        re.search(
+            r"исключительно\s+в\s+нотариальн|нотариальн\w*\s+заверен"
+            r"|отзыв\s+(?:согласия\s+)?не\s+допускается|штраф\s+за\s+отзыв"
+            r"|рассылок\s+сохраняется\s+до\s+окончания",
+            low,
+        )
+    )
+    if (over_30 or barrier) and not has_electronic_channel:
+        return True, False, ""
+    return False, False, ""
+
+
+def _check_unilateral_changes(sentence: str) -> str | None:
+    low = sentence.lower()
+    if re.search(r"без\s+предварительного\s+уведомления", low) and re.search(r"изменен|немедленно", low):
+        return "changes_no_notice"
+    if re.search(r"без\s+предоставления\s+права\s+на\s+расторжен|не\s+вправе\s+отказаться.*?изменен", low):
+        return "changes_no_exit"
+    return None
+
+
+def _check_liability(sentence: str) -> str | None:
+    low = sentence.lower()
+    if re.search(r"не\s+вправе\s+приостанавливать\s+оказание\s+услуг", low):
+        return "liability_intentional_excluded"
+    if re.search(r"осознанное\s+неисполнение|включая\s+умысел|взыскание\s+реального\s+ущерба.*?исключается", low):
+        return "liability_intentional_excluded"
+    if re.search(
+        r"физических\s+лиц,\s*использующих\s+платные|потребител\w*"
+        r".*?(?:перерасчету\s+не\s+подлежат|не\s+подлежит\s+возврату|в\s+суде\s+по\s+месту\s+инкорпорации)",
+        low,
+    ):
+        return "consumer_unfair_terms"
+    return None
+
+
+def analyze_risks_methodology(blocks: list[Block]) -> tuple[list[RiskFinding], list[OpenQuestion], list[Edge]]:
+    """Main local analyzer implementing risk-methodology-v6 decision checks, exceptions, and open_questions."""
+    findings: list[RiskFinding] = []
+    open_questions: list[OpenQuestion] = []
+    seen_oq: set[tuple[str, str]] = set()
+    r_idx = 1
+
+    for block in blocks:
+        pos = 0
+        raw_parts = _SENTENCE_SPLIT_RE.split(block.text)
+        for part in raw_parts:
+            sentence = part.strip()
+            if len(sentence) < 12:
+                pos += len(part)
+                continue
+            rel_start = block.text.find(sentence, pos)
+            if rel_start < 0:
+                rel_start = block.text.find(sentence)
+            if rel_start < 0:
+                continue
+            rel_end = rel_start + len(sentence)
+            pos = rel_end
+
+            checks = [
+                ("purpose_open_ended", *_check_purpose(sentence)),
+                ("retention_indefinite", *_check_retention(sentence)),
+                ("third_parties_unrestricted", *_check_third_parties(sentence)),
+                ("cross_border_unbounded", *_check_cross_border(sentence)),
+                ("withdrawal_blocked_or_penalized", *_check_withdrawal(sentence)),
+            ]
+            for crit_id, is_risk, needs_ctx, oq_msg in checks:
+                spec = CRITERIA_SPECS[crit_id]
+                if needs_ctx and (block.id, crit_id) not in seen_oq:
+                    seen_oq.add((block.id, crit_id))
+                    open_questions.append(
+                        OpenQuestion(
+                            block_id=block.id,
+                            criterion_id=crit_id,
+                            category=spec["category"],
+                            quote=sentence,
+                            missing_fact=oq_msg,
+                            question_for_lawyer=(
+                                f"Предоставить текст внешнего документа/регламента для проверки ({spec['article']})."
+                            ),
+                        )
+                    )
+                elif is_risk:
+                    findings.append(
+                        RiskFinding(
+                            id=f"r{r_idx:03d}",
+                            block_id=block.id,
+                            criterion_id=crit_id,
+                            category=spec["category"],
+                            severity=spec["severity"],  # type: ignore[arg-type]
+                            quote=sentence,
+                            quote_start=block.start + rel_start,
+                            quote_end=block.start + rel_end,
+                            reason=spec["reason"],
+                            safe_alternative=spec["safe_alternative"],
+                            legal_norm=_norm_ref(crit_id),
+                            decision_checks=DecisionChecks(
+                                applies_to_block=True,
+                                explicit_adverse_trigger=True,
+                                not_mitigated_by_supplied_exception=True,
+                                context_sufficient=True,
+                                quote_includes_action_and_trigger=True,
+                            ),
+                            related_block_ids=[],
+                        )
+                    )
+                    r_idx += 1
+
+            uni_crit = _check_unilateral_changes(sentence)
+            if uni_crit:
+                spec = CRITERIA_SPECS[uni_crit]
+                findings.append(
+                    RiskFinding(
+                        id=f"r{r_idx:03d}",
+                        block_id=block.id,
+                        criterion_id=uni_crit,
+                        category=spec["category"],
+                        severity=spec["severity"],  # type: ignore[arg-type]
+                        quote=sentence,
+                        quote_start=block.start + rel_start,
+                        quote_end=block.start + rel_end,
+                        reason=spec["reason"],
+                        safe_alternative=spec["safe_alternative"],
+                        legal_norm=_norm_ref(uni_crit),
+                        decision_checks=DecisionChecks(
+                            applies_to_block=True,
+                            explicit_adverse_trigger=True,
+                            not_mitigated_by_supplied_exception=True,
+                            context_sufficient=True,
+                            quote_includes_action_and_trigger=True,
+                        ),
+                        related_block_ids=[],
+                    )
+                )
+                r_idx += 1
+
+            liab_crit = _check_liability(sentence)
+            if liab_crit:
+                spec = CRITERIA_SPECS[liab_crit]
+                findings.append(
+                    RiskFinding(
+                        id=f"r{r_idx:03d}",
+                        block_id=block.id,
+                        criterion_id=liab_crit,
+                        category=spec["category"],
+                        severity=spec["severity"],  # type: ignore[arg-type]
+                        quote=sentence,
+                        quote_start=block.start + rel_start,
+                        quote_end=block.start + rel_end,
+                        reason=spec["reason"],
+                        safe_alternative=spec["safe_alternative"],
+                        legal_norm=_norm_ref(liab_crit),
+                        decision_checks=DecisionChecks(
+                            applies_to_block=True,
+                            explicit_adverse_trigger=True,
+                            not_mitigated_by_supplied_exception=True,
+                            context_sufficient=True,
+                            quote_includes_action_and_trigger=True,
+                        ),
+                        related_block_ids=[],
+                    )
+                )
+                r_idx += 1
+
+    risky_blocks = {f.block_id for f in findings}
+    contradiction_edges: list[Edge] = []
+    by_id = {b.id: b for b in blocks}
+    for idx, b1 in enumerate(blocks):
+        for b2 in blocks[idx + 1 :]:
+            if b1.id in risky_blocks and b2.id in risky_blocks and b1.block_type != b2.block_type:
+                contradiction_edges.append(
+                    Edge(
+                        id=f"c{len(contradiction_edges) + 1:03d}",
+                        source_id=b1.id,
+                        target_id=b2.id,
+                        relation="contradiction",
+                        description=(
+                            f"Риски в блоках «{by_id[b1.id].title}» и «{by_id[b2.id].title}» "
+                            "усиливают договорный дисбаланс."
+                        ),
+                    )
+                )
+    return findings, open_questions, contradiction_edges

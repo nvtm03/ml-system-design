@@ -13,3 +13,9 @@ build/
 
 # Downloaded public corpora (reproduce via data/README.md)
 data/raw/*
+
+# Trained model artifacts and local runtime DBs
+artifacts/*.joblib
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm

@@ -37,13 +37,27 @@
 │   ├── eda_report.md                # Отчёт по EDA (CUAD v1 + RU Legal)
 │   ├── eda_summary.json             # Сводка EDA по CUAD v1
 │   ├── ru_corpus_eda.json           # Сводка EDA по корпусу и eval-наборам РФ
-│   └── figures/                     # SVG-графики EDA
+│   ├── cuad_model_eval.json         # Метрики Baseline vs Main на CUAD v1 (ДЗ №3)
+│   ├── ru_model_eval.json           # Метрики Baseline vs Main на корпусе РФ (ДЗ №3)
+│   ├── legaltech_llm_benchmarks.json # Сводка верифицированных LLM A/B-метрик
+│   └── figures/                     # SVG-графики EDA и оценки моделей
 ├── scripts/
-│   └── eda.py                       # Воспроизводимый скрипт EDA (stdlib-only)
+│   ├── eda.py                       # Воспроизводимый скрипт EDA (stdlib-only)
+│   ├── train_models.py              # Обучение и оценка CUAD Baseline vs Main (ДЗ №3)
+│   └── evaluate_ru.py               # Оценка RU-моделей и построение графиков (ДЗ №3)
 ├── src/
 │   └── contract_ai/
-│       └── __init__.py              # Исходный пакет проекта
-├── .gitignore                       # Исключения Git (.env, .venv, data/raw/*, кэши линтеров)
+│       ├── __init__.py              # Исходный пакет проекта
+│       ├── schemas.py               # Pydantic v2 схемы контрактов и ответов
+│       ├── pii.py                   # Детерминированное маскирование ПДн (152-ФЗ)
+│       ├── methodology.py           # 9 критериев риска и справочник НПА РФ
+│       ├── segmentation.py          # Lossless-сегментация и граф связей блоков
+│       ├── cuad_models.py           # Обучение/инференс CUAD (Baseline vs Main)
+│       ├── ru_risk.py               # RU Baseline vs Main (decision tree + open_questions)
+│       └── llm_adapter.py           # Отказоустойчивый адаптер Google Gemini API
+├── tests/
+│   └── test_models.py               # Автотесты ML/NLP модулей
+├── .gitignore                       # Исключения Git (.env, .venv, data/raw/*, artifacts/*.joblib)
 ├── .pre-commit-config.yaml          # Конфигурация pre-commit хуков и Ruff
 ├── CONTRIBUTING.md                  # Правила контрибьюции, использования линтеров и Git-воркфлоу
 ├── pyproject.toml                   # Метаданные проекта, dev-зависимости и настройки Ruff
@@ -72,6 +86,11 @@ uv run ruff format --check .
 
 # 5. Воспроизведение EDA (ДЗ №2: CUAD v1 + корпус РФ)
 uv run python scripts/eda.py data/raw/CUADv1.json --ru-dir data/ru_legal
+
+# 6. Обучение и оценка моделей (ДЗ №3: CUAD + RU Legal) и запуск тестов
+uv run python scripts/train_models.py
+uv run python scripts/evaluate_ru.py
+uv run pytest -v
 ```
 
 ---
