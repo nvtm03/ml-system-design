@@ -1,58 +1,155 @@
 {
   "unseen_honest_v2": {
+    "role": "known_pattern_dev_check_for_local_rules",
     "local_baseline": {
       "cases": 18,
-      "tp": 5,
-      "localized_tp": 4,
-      "fp_clean_controls": 2,
-      "tn_clean_controls": 7,
-      "fn": 4,
-      "precision": 0.7143,
-      "recall": 0.5556,
-      "f1": 0.625,
-      "clean_control_specificity": 0.7778,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 5,
+        "fp_clean_controls": 2,
+        "tn_clean_controls": 7,
+        "fn": 4,
+        "precision": 0.7143,
+        "recall": 0.5556,
+        "f1": 0.625,
+        "clean_control_specificity": 0.7778
+      },
+      "localization": {
+        "localized_tp": 4,
+        "localized_fp": 3,
+        "localized_fn": 5,
+        "exact_boundary_matches": 1,
+        "precision": 0.5714,
+        "recall": 0.4444,
+        "f1": 0.5
+      },
       "abstention_hits": "0/2"
     },
     "local_main": {
       "cases": 18,
-      "tp": 9,
-      "localized_tp": 9,
-      "fp_clean_controls": 0,
-      "tn_clean_controls": 9,
-      "fn": 0,
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "clean_control_specificity": 1.0,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 9,
+        "fp_clean_controls": 1,
+        "tn_clean_controls": 8,
+        "fn": 0,
+        "precision": 0.9,
+        "recall": 1.0,
+        "f1": 0.9474,
+        "clean_control_specificity": 0.8889
+      },
+      "localization": {
+        "localized_tp": 9,
+        "localized_fp": 1,
+        "localized_fn": 0,
+        "exact_boundary_matches": 3,
+        "precision": 0.9,
+        "recall": 1.0,
+        "f1": 0.9474
+      },
       "abstention_hits": "2/2"
     }
   },
   "blind_holdout_v1": {
+    "role": "known_pattern_holdout_check_for_local_rules",
     "local_baseline": {
       "cases": 12,
-      "tp": 6,
-      "localized_tp": 6,
-      "fp_clean_controls": 1,
-      "tn_clean_controls": 5,
-      "fn": 0,
-      "precision": 0.8571,
-      "recall": 1.0,
-      "f1": 0.9231,
-      "clean_control_specificity": 0.8333,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 6,
+        "fp_clean_controls": 1,
+        "tn_clean_controls": 5,
+        "fn": 0,
+        "precision": 0.8571,
+        "recall": 1.0,
+        "f1": 0.9231,
+        "clean_control_specificity": 0.8333
+      },
+      "localization": {
+        "localized_tp": 6,
+        "localized_fp": 1,
+        "localized_fn": 0,
+        "exact_boundary_matches": 3,
+        "precision": 0.8571,
+        "recall": 1.0,
+        "f1": 0.9231
+      },
       "abstention_hits": "0/1"
     },
     "local_main": {
       "cases": 12,
-      "tp": 6,
-      "localized_tp": 6,
-      "fp_clean_controls": 0,
-      "tn_clean_controls": 6,
-      "fn": 0,
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "clean_control_specificity": 1.0,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 6,
+        "fp_clean_controls": 0,
+        "tn_clean_controls": 6,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "clean_control_specificity": 1.0
+      },
+      "localization": {
+        "localized_tp": 6,
+        "localized_fp": 0,
+        "localized_fn": 0,
+        "exact_boundary_matches": 3,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
       "abstention_hits": "1/1"
+    }
+  },
+  "independent_eval_v1": {
+    "role": "independent_frozen_rules_test_set",
+    "local_baseline": {
+      "cases": 20,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 8,
+        "fp_clean_controls": 5,
+        "tn_clean_controls": 5,
+        "fn": 2,
+        "precision": 0.6154,
+        "recall": 0.8,
+        "f1": 0.6957,
+        "clean_control_specificity": 0.5
+      },
+      "localization": {
+        "localized_tp": 8,
+        "localized_fp": 5,
+        "localized_fn": 2,
+        "exact_boundary_matches": 8,
+        "precision": 0.6154,
+        "recall": 0.8,
+        "f1": 0.6957
+      },
+      "abstention_hits": "0/2"
+    },
+    "local_main": {
+      "cases": 20,
+      "iou_threshold": 0.3,
+      "classification": {
+        "tp": 10,
+        "fp_clean_controls": 1,
+        "tn_clean_controls": 9,
+        "fn": 0,
+        "precision": 0.9091,
+        "recall": 1.0,
+        "f1": 0.9524,
+        "clean_control_specificity": 0.9
+      },
+      "localization": {
+        "localized_tp": 10,
+        "localized_fp": 1,
+        "localized_fn": 0,
+        "exact_boundary_matches": 10,
+        "precision": 0.9091,
+        "recall": 1.0,
+        "f1": 0.9524
+      },
+      "abstention_hits": "2/2"
     }
   },
   "stress_cases_v1": {
@@ -60,21 +157,23 @@
       "total": 5,
       "risk_hits": 5,
       "risk_recall": 1.0,
-      "grounded_norm_hits": 5
+      "strict_article_and_part_hits": 5
     },
     "local_main": {
       "total": 5,
       "risk_hits": 5,
       "risk_recall": 1.0,
-      "grounded_norm_hits": 5
+      "strict_article_and_part_hits": 5
     }
   },
-  "segmentation_lossless_check": {
-    "docs_checked": 30,
+  "local_segmentation_eval": {
+    "dataset": "local_segmentation_eval_v1.json",
+    "docs_checked": 5,
     "all_lossless_100pct": true,
-    "avg_fixed_blocks": 2.37,
-    "avg_heading_blocks": 1.93,
-    "avg_semantic_blocks": 1.73
+    "fixed_splitter_boundary_f1": 0.3333,
+    "headings_baseline_boundary_f1": 1.0,
+    "local_semantic_boundary_f1": 1.0,
+    "local_block_type_char_accuracy": 1.0
   },
   "llm_benchmarks_from_legaltech": {
     "unseen-honest-v2-ab.json": {

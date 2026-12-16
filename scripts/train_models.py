@@ -29,10 +29,11 @@ def write_grouped_svg(out_path: Path, report: dict) -> None:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">',
         '<rect width="100%" height="100%" fill="white"/>',
         '<text x="20" y="28" font-family="sans-serif" font-size="18" font-weight="bold">'
-        "CUAD v1 Test Evaluation: Baseline vs Main Model</text>",
+        "CUAD v1 Test Evaluation (Grouped Split): Baseline vs Main Model</text>",
         '<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#444">'
-        f"Deduped docs={report['data_stats']['deduped_documents']} | "
-        f"Test docs={report['data_stats']['test_docs']} | 41 categories</text>",
+        f"Deduped={report['data_stats']['deduped_documents']} | "
+        f"Test={report['data_stats']['test_docs']} | "
+        f"Single-doc infer={main.get('single_doc_infer_ms', 0)} ms</text>",
         '<rect x="640" y="18" width="14" height="14" fill="#8fa3b0"/>',
         '<text x="660" y="30" font-family="sans-serif" font-size="12">Baseline (TF-IDF + LogReg)</text>',
         '<rect x="640" y="38" width="14" height="14" fill="#1f6f5b"/>',

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import re
 
-from contract_ai.methodology import CRITERIA_SPECS, EDITION_DATE
+from contract_ai.methodology import CANONICAL_CONFLICT_PAIRS, CRITERIA_SPECS, EDITION_DATE
 from contract_ai.schemas import Block, DecisionChecks, Edge, LegalNormRef, OpenQuestion, RiskFinding
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?;\n])\s+")
+
+_CONFLICT_TYPE_PAIRS: set[frozenset[str]] = {frozenset((src, dst)) for src, dst, _ in CANONICAL_CONFLICT_PAIRS}
 
 # Baseline patterns: broad triggers without statutory exception checks or abstention logic
 _BASELINE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -38,10 +40,20 @@ _EXTERNAL_REF_RE = re.compile(
     r"(?:определенн\w*\s+политикой\s+конфиденциальности|"
     r"указанн\w*\s+в\s+соответствующих\s+документах|"
     r"размещен\w*\s+на\s+(?:ресурсе|сайте)|"
-    r"определяются\s+правилами\s*\([^)]+\)|"
-    r"согласно\s+внешнему\s+регламенту|приложением\s+№)",
+    r"определяются\s+(?:правилами|перечнем|документами)\s*(?:\([^)]+\))?|"
+    r"согласно\s+(?:внешнему\s+регламенту|отдельному\s+приложению)|"
+    r"приложени\w*\s+№)",
     re.I,
 )
+
+
+def span_iou(start_a: int, end_a: int, start_b: int, end_b: int) -> float:
+    """Compute character-level Intersection-over-Union between two spans."""
+    inter = max(0, min(end_a, end_b) - max(start_a, start_b))
+    if inter == 0:
+        return 0.0
+    union = max(end_a, end_b) - min(start_a, start_b)
+    return inter / union if union > 0 else 0.0
 
 
 def _find_best_sentence(block_text: str, pattern: re.Pattern[str]) -> tuple[str, int, int]:
@@ -114,16 +126,15 @@ def analyze_risks_baseline(blocks: list[Block]) -> tuple[list[RiskFinding], list
 
 
 def _check_purpose(sentence: str) -> tuple[bool, bool, str]:
-    """Return (is_risk, needs_context, reason_hint)."""
+    """Check open-ended purposes/data scope or bundled mandatory ads without opt-out."""
     low = sentence.lower()
     open_ended = bool(
         re.search(
-            r"(?:любых|иных)\s+(?:коммерческ|маркетинг|реклам|цел\w*\s+оператора|задач\w*\s+развития)"
-            r"|иные\s+коммерческие,\s*аналитические\s+и\s+рекламные\s+задачи"
-            r"|сторонн\w*\s+рекламн\w*\s+кампан"
-            r"|сочтет\s+релевантными|без\s+отдельного\s+согласия\s+субъекта"
-            r"|без\s+связи\s+с\s+функциями\s+сервиса"
-            r"|любых\s+данных\s+о\s+себе|в\s+любых\s+объемах",
+            r"(?:любых|иных)\s+(?:коммерческ\w*|маркетинг\w*|реклам\w*|цел\w*|задач\w*)"
+            r"|без\s+связи\s+с\s+(?:функциями|исполнением)"
+            r"|сочтет\s+релевантными|по\s+усмотрению\s+оператора"
+            r"|(?:любых|иных)\s+(?:данных|сведений).*?в\s+любых\s+объемах"
+            r"|без\s+отдельного\s+согласия",
             low,
         )
     )
@@ -135,12 +146,13 @@ def _check_purpose(sentence: str) -> tuple[bool, bool, str]:
     ):
         if "отдельн" not in low and "отказ" not in low:
             return True, False, ""
-    if _EXTERNAL_REF_RE.search(low) and ("дополнительн" in low or "правилами" in low or "услови" in low):
-        return False, True, "В тексте дана отсылка к внешним правилам/оферте без раскрытия перечня данных и целей."
+    if _EXTERNAL_REF_RE.search(low) and ("цел" in low or "данн" in low or "дополнительн" in low or "услови" in low):
+        return False, True, "В тексте дана отсылка к внешним правилам/перечню без раскрытия состава данных и целей."
     return False, False, ""
 
 
 def _check_retention(sentence: str) -> tuple[bool, bool, str]:
+    """Check perpetual or unanchored storage durations (distinguishing consent-until-withdrawal)."""
     low = sentence.lower()
     consent_until_withdrawal = bool(
         re.search(r"согласие\s+действует\s+.*?(?:до\s+(?:момента\s+)?отзыва|до\s+достижения)", low)
@@ -149,8 +161,8 @@ def _check_retention(sentence: str) -> tuple[bool, bool, str]:
     perpetual = bool(
         re.search(
             r"без\s+ограничен\w*\s+срока|бессрочн\w*|на\s+неопределенн\w*\s+срок|постоянн\w*\s+хранен"
-            r"|вне\s+зависимости\s+от\s+достижения\s+цели|закрыт\w*\s+архивн\w*\s+регламент"
-            r"|продолжается\s+после\s+прекращения\s+действия|без\s+установления\s+предельных\s+сроков",
+            r"|вне\s+зависимости\s+от\s+достижения\s+цел|после\s+прекращения\s+(?:действия|договора)"
+            r"|без\s+установления\s+предельных\s+сроков|закрыт\w*\s+(?:внутренн\w*\s+)?регламент",
             low,
         )
     )
@@ -162,21 +174,23 @@ def _check_retention(sentence: str) -> tuple[bool, bool, str]:
 
 
 def _check_third_parties(sentence: str) -> tuple[bool, bool, str]:
+    """Check disclosure to undisclosed/arbitrary recipients without Art. 6(3) 152-FZ safeguards."""
     low = sentence.lower()
     unbounded = bool(
         re.search(
-            r"любым\s+третьим\s+лицам|по\s+своему\s+усмотрению\s+.*?треть"
+            r"(?:любым|произвольн\w*)\s+(?:третьим\s+лицам|контрагентам|партнерам)"
+            r"|по\s+своему\s+усмотрению\s+.*?треть"
             r"|неопределенн\w*\s+круг\w*\s+треть"
-            r"|закрыт\w*\s+внутренн\w*\s+реестр|непубличн\w*\s+внутренн\w*\s+договоренност"
-            r"|внутренн\w*\s+регламент\w*\s+оператора\s+без\s+(?:предварительного\s+)?раскрытия"
-            r"|без\s+раскрытия\s+состава\s+получателей|без\s+фиксации\s+индивидуального\s+перечня\s+целей"
-            r"|любым\s+контрагентам,\s*рекламным\s+и\s+аналитическим\s+партнерам",
+            r"|(?:закрыт\w*|непубличн\w*)\s+(?:внутренн\w*\s+)?(?:реестр|перечн|договоренност)"
+            r"|без\s+(?:предварительного\s+)?раскрытия\s+(?:их\s+|состава\s+)?(?:наименований|получателей)"
+            r"|без\s+фиксации\s+.*?(?:перечня\s+)?целей",
             low,
         )
     )
     mitigated = bool(
         re.search(
-            r"(?:по\s+поручению\s+оператора.*?договор|требуем\s+от\s+них\s+соблюдения\s+мер|ч\.\s*3\s*ст\.\s*6|агрегирован|обезличен)",
+            r"(?:по\s+поручению\s+оператора.*?договор|требуем\s+от\s+них\s+соблюдения\s+мер"
+            r"|ч\.\s*3\s*ст\.\s*6|агрегирован|обезличен)",
             low,
         )
     )
@@ -188,38 +202,48 @@ def _check_third_parties(sentence: str) -> tuple[bool, bool, str]:
 
 
 def _check_cross_border(sentence: str) -> tuple[bool, bool, str]:
+    """Check foreign transfer/storage lacking Art. 12 safeguards or Art. 18(5) RF localization."""
     low = sentence.lower()
-    direct_foreign = bool(
+    foreign_context = bool(re.search(r"трансграничн|зарубежн|иностранн\w*\s+(?:государств|сервер)|(?:ес|сша)", low))
+    adverse_mod = bool(
         re.search(
-            r"(?:напрямую|исключительно)\s+на\s+(?:облачн\w*\s+)?сервер\w*.*?(?:ес|сша|за\s+рубежом|иностран)"
-            r"|на\s+распределенных\s+зарубежных\s+вычислительных\s+мощностях"
-            r"|без\s+(?:предварительного\s+)?(?:информирования|уведомления)\s+уполномоченного\s+органа"
-            r"|не\s+проводя\s+предварительной\s+оценки\s+уровня\s+защищенности"
-            r"|без\s+оценки\s+адекватности\s+защиты\s+прав"
-            r"|без\s+локализации\s+в\s+рф",
+            r"(?:напрямую|исключительно)\s+на\s+(?:облачн\w*\s+)?сервер"
+            r"|без\s+(?:предварительной\s+|должной\s+)?оценки"
+            r"|не\s+проводя\s+.*?оценки"
+            r"|без\s+(?:предварительного\s+)?(?:информирования|уведомления)\s+(?:уполномоченного\s+органа|роскомнадзора)"
+            r"|без\s+локализации\s+в\s+рф"
+            r"|в\s+любые\s+иностранн\w*\s+государства|по\s+(?:оперативному\s+)?выбору\s+.*?провайдера",
             low,
         )
     )
     compliant = bool(
         re.search(
-            r"(?:оценивает\s+соблюдение\s+конфиденциальности|на\s+территории\s+российской\s+федерации|ч\.\s*5\s*ст\.\s*18)",
+            r"(?:оценивает\s+соблюдение\s+конфиденциальности|на\s+территории\s+российской\s+федерации"
+            r"|ч\.\s*5\s*ст\.\s*18|с\s+уведомлением\s+роскомнадзора)",
             low,
         )
     )
-    if direct_foreign and not compliant:
+    if foreign_context and adverse_mod and not compliant:
         return True, False, ""
-    if _EXTERNAL_REF_RE.search(low) and "персональные данные" in low and "политик" in low:
-        return (
-            False,
-            True,
-            "Условия локализации и трансграничной передачи вынесены во внешнюю Политику конфиденциальности.",
-        )
+    if _EXTERNAL_REF_RE.search(low) and ("персональные данные" in low or "трансгранич" in low):
+        return False, True, "Условия локализации и трансграничной передачи вынесены во внешнюю Политику."
     return False, False, ""
 
 
 def _check_withdrawal(sentence: str) -> tuple[bool, bool, str]:
+    """Check consent withdrawal obstacles or >30-day delays strictly within PDn withdrawal context."""
     low = sentence.lower()
-    over_30_digits = re.search(r"(?:в\s+течение|в\s+срок\s+до)\s+(\d+)\s+(?:календарн|рабоч)\w*\s+дн", low)
+    withdrawal_context = bool(
+        re.search(
+            r"отзыв\w*|прекраща\w*\s+обработк|прекращени\w*\s+обработк|уничтожен\w*\s+(?:персональн|данн|пдн)"
+            r"|удалени\w*\s+(?:персональн|информац|пдн|аккаунт)",
+            low,
+        )
+    )
+    if not withdrawal_context:
+        return False, False, ""
+
+    over_30_digits = re.search(r"(?:в\s+течение|в\s+срок\s+до|не\s+позднее)\s+(\d+)\s+(?:календарн|рабоч)\w*\s+дн", low)
     over_30 = bool(over_30_digits and int(over_30_digits.group(1)) > 30)
     has_electronic_channel = bool(
         re.search(r"по\s*ссылке|в\s+личном\s+кабинете|на\s+e-?mail|на\s+адрес\s+электронной", low)
@@ -228,7 +252,7 @@ def _check_withdrawal(sentence: str) -> tuple[bool, bool, str]:
         re.search(
             r"исключительно\s+в\s+нотариальн|нотариальн\w*\s+заверен"
             r"|отзыв\s+(?:согласия\s+)?не\s+допускается|штраф\s+за\s+отзыв"
-            r"|рассылок\s+сохраняется\s+до\s+окончания",
+            r"|рассыл\w*\s+сохраня\w*\s+до\s+окончания",
             low,
         )
     )
@@ -239,7 +263,7 @@ def _check_withdrawal(sentence: str) -> tuple[bool, bool, str]:
 
 def _check_unilateral_changes(sentence: str) -> str | None:
     low = sentence.lower()
-    if re.search(r"без\s+предварительного\s+уведомления", low) and re.search(r"изменен|немедленно", low):
+    if re.search(r"без\s+(?:предварительного\s+)?уведомления", low) and re.search(r"измен|редакц|тариф", low):
         return "changes_no_notice"
     if re.search(r"без\s+предоставления\s+права\s+на\s+расторжен|не\s+вправе\s+отказаться.*?изменен", low):
         return "changes_no_exit"
@@ -248,13 +272,17 @@ def _check_unilateral_changes(sentence: str) -> str | None:
 
 def _check_liability(sentence: str) -> str | None:
     low = sentence.lower()
-    if re.search(r"не\s+вправе\s+приостанавливать\s+оказание\s+услуг", low):
-        return "liability_intentional_excluded"
-    if re.search(r"осознанное\s+неисполнение|включая\s+умысел|взыскание\s+реального\s+ущерба.*?исключается", low):
+    if re.search(r"не\s+вправе\s+приостанавливать\s+(?:оказание\s+услуг|исполнение)", low):
         return "liability_intentional_excluded"
     if re.search(
-        r"физических\s+лиц,\s*использующих\s+платные|потребител\w*"
-        r".*?(?:перерасчету\s+не\s+подлежат|не\s+подлежит\s+возврату|в\s+суде\s+по\s+месту\s+инкорпорации)",
+        r"(?:осознанное|умышленное)\s+(?:неисполнение|нарушение)|включая\s+умысел"
+        r"|взыскание\s+реального\s+ущерба.*?исключается",
+        low,
+    ):
+        return "liability_intentional_excluded"
+    if re.search(
+        r"(?:физических\s+лиц,\s*использующих\s+платные|потребител\w*)"
+        r".*?(?:перерасчету\s+не\s+подлежат|не\s+подлеж\w*\s+возврату|по\s+месту\s+(?:инкорпорации|нахождения\s+исполнителя))",
         low,
     ):
         return "consumer_unfair_terms"
@@ -389,12 +417,17 @@ def analyze_risks_methodology(blocks: list[Block]) -> tuple[list[RiskFinding], l
                 )
                 r_idx += 1
 
+    # Mark contradiction ONLY for block pairs belonging to CANONICAL_CONFLICT_PAIRS
     risky_blocks = {f.block_id for f in findings}
     contradiction_edges: list[Edge] = []
     by_id = {b.id: b for b in blocks}
     for idx, b1 in enumerate(blocks):
         for b2 in blocks[idx + 1 :]:
-            if b1.id in risky_blocks and b2.id in risky_blocks and b1.block_type != b2.block_type:
+            if (
+                b1.id in risky_blocks
+                and b2.id in risky_blocks
+                and frozenset((b1.block_type, b2.block_type)) in _CONFLICT_TYPE_PAIRS
+            ):
                 contradiction_edges.append(
                     Edge(
                         id=f"c{len(contradiction_edges) + 1:03d}",
@@ -402,8 +435,7 @@ def analyze_risks_methodology(blocks: list[Block]) -> tuple[list[RiskFinding], l
                         target_id=b2.id,
                         relation="contradiction",
                         description=(
-                            f"Риски в блоках «{by_id[b1.id].title}» и «{by_id[b2.id].title}» "
-                            "усиливают договорный дисбаланс."
+                            f"Конфликтные риски в связанных блоках «{by_id[b1.id].title}» и «{by_id[b2.id].title}»."
                         ),
                     )
                 )

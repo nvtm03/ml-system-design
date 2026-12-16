@@ -1,4 +1,4 @@
-"""Unit and evaluation smoke tests for HW3 ML/NLP components."""
+"""Unit and regression tests for HW3 ML/NLP components."""
 
 from __future__ import annotations
 
@@ -6,10 +6,12 @@ import json
 from pathlib import Path
 
 import joblib
+import pytest
 
 from contract_ai.cuad_models import predict_cuad_categories
 from contract_ai.pii import mask_pii, unmask_pii
-from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology
+from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology, span_iou
+from contract_ai.schemas import Block
 from contract_ai.segmentation import decompose_document
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,6 +57,40 @@ def test_ru_main_reduces_false_positives_vs_baseline():
     assert len(main_risks) == 0
 
 
+def test_ru_neutral_60_days_service_no_false_positive():
+    """Regression 3.7: 60-day service delivery clause must not trigger PDn withdrawal risk."""
+    neutral = "Услуги оказываются в течение 60 календарных дней с момента получения аванса."
+    _, blocks, _, _, _ = decompose_document(neutral, "terms")
+    findings, oqs, _ = analyze_risks_methodology(blocks)
+    assert findings == []
+    assert oqs == []
+
+
+def test_non_conflicting_risky_blocks_not_marked_contradiction():
+    """Regression 3.7: two risky blocks not in CANONICAL_CONFLICT_PAIRS must not emit contradiction."""
+    b1 = Block(
+        id="b001",
+        block_type="registration_and_account",
+        title="Регистрация",
+        summary="Регистрация",
+        start=0,
+        end=110,
+        text="Оператор вправе обрабатывать персональные данные бессрочно для любых маркетинговых целей.",
+    )
+    b2 = Block(
+        id="b002",
+        block_type="ip_and_content",
+        title="Контент",
+        summary="Контент",
+        start=110,
+        end=210,
+        text="Исполнитель освобождается от ответственности за любые убытки, включая умысел.",
+    )
+    findings, _, contradictions = analyze_risks_methodology([b1, b2])
+    assert len(findings) >= 2
+    assert contradictions == []
+
+
 def test_ru_main_catches_stress_cases_with_grounded_quotes():
     stress = json.loads((ROOT / "data/ru_legal/stress_cases_v1.json").read_text(encoding="utf-8"))
     for case in stress:
@@ -66,16 +102,32 @@ def test_ru_main_catches_stress_cases_with_grounded_quotes():
             assert case["vulnerable_clause"][f.quote_start : f.quote_end] == f.quote
 
 
-def test_cuad_artifact_inference_smoke():
+def test_cuad_artifact_inference_and_parity():
+    """Regression 3.3 & 4.8: explicit skip if artifact missing, otherwise check full vs top_k parity."""
     artifact = ROOT / "artifacts/cuad_main_model.joblib"
     if not artifact.exists():
-        return
+        pytest.skip("CUAD artifact not trained yet (run scripts/train_models.py)")
     bundle = joblib.load(artifact)
     sample = (
         "THIS AGREEMENT is entered into as of January 1, 2025 between Alpha Corp and Beta LLC. "
         "Governing Law: This Agreement shall be governed by the laws of the State of Delaware. "
-        "Cap on Liability: Neither party shall be liable for amounts exceeding fees paid."
+        "Cap on Liability: Neither party shall be liable for amounts exceeding fees paid. "
+        "Anti-Assignment: Neither party may assign this Agreement without prior written consent. "
+        "Audit Rights: Licensor shall have the right to audit Licensee records annually. "
+        "Insurance: Vendor shall maintain commercial general liability insurance. "
+        "Warranty Duration: Vendor warrants the software for ninety days. "
+        "Termination For Convenience: Either party may terminate upon 30 days notice. "
+        "Non-Compete: Vendor shall not compete with Buyer for 2 years."
     )
-    preds = predict_cuad_categories(sample, bundle, top_k=5)
-    assert len(preds) > 0
-    assert any(p["category"] in ("Governing Law", "Parties", "Cap On Liability") for p in preds)
+    full_preds = predict_cuad_categories(sample, bundle, top_k=None)
+    top3_preds = predict_cuad_categories(sample, bundle, top_k=3)
+    assert len(full_preds) >= len(top3_preds)
+    assert len(top3_preds) <= 3
+    assert any(p["category"] in ("Governing Law", "Parties", "Cap On Liability") for p in full_preds)
+
+
+def test_localization_iou_rejects_non_overlapping_quote():
+    """Regression 3.2: category hit outside target span must fail IoU >= 0.30 localization check."""
+    assert span_iou(318, 510, 511, 765) == 0.0
+    assert span_iou(511, 765, 511, 765) == 1.0
+    assert span_iou(511, 600, 511, 765) >= 0.30

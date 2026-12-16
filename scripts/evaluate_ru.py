@@ -1,22 +1,31 @@
-"""Evaluate RU Legal Baseline vs Main Models across unseen_honest_v2, blind_holdout_v1, and stress_cases_v1."""
+"""Evaluate RU Legal Baseline vs Main Models with strict classification/IoU localization & segmentation."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from html import escape
 from pathlib import Path
 from typing import Any
 
-from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology
+from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology, span_iou
 from contract_ai.segmentation import decompose_document, split_blocks_fixed, split_blocks_headings
 
 ROOT = Path(__file__).resolve().parents[1]
+_ARTICLE_NUM_RE = re.compile(r"ст\.\s*(\d+(?:\.\d+)?)")
+_KOAP_PART_RE = re.compile(r"ч\.\s*(\d+(?:[–-]\d+)?)\s*ст\.\s*13\.11")
 
 
-def _score_case_set(cases: list[dict[str, Any]], variant: str) -> dict[str, Any]:
-    tp = fp = fn = tn = 0
-    localized_tp = 0
+def _score_case_set(
+    cases: list[dict[str, Any]],
+    variant: str,
+    iou_threshold: float = 0.30,
+) -> dict[str, Any]:
+    """Compute separate classification and IoU-based localization metrics."""
+    cls_tp = cls_fp = cls_fn = cls_tn = 0
+    loc_tp = loc_fp = loc_fn = 0
+    exact_boundary_hits = 0
     abstention_total = 0
     abstention_hits = 0
 
@@ -40,47 +49,89 @@ def _score_case_set(cases: list[dict[str, Any]], variant: str) -> dict[str, Any]
 
         if expected_present:
             if predicted_positive:
-                tp += 1
+                cls_tp += 1
                 if target_start is not None and target_end is not None:
-                    overlap = any(not (f.quote_end <= target_start or f.quote_start >= target_end) for f in matched)
-                    localized_tp += int(overlap)
+                    best_iou = max(span_iou(f.quote_start, f.quote_end, target_start, target_end) for f in matched)
+                    if best_iou >= iou_threshold:
+                        loc_tp += 1
+                    else:
+                        loc_fn += 1
+                        loc_fp += 1
+                    if best_iou >= 0.99:
+                        exact_boundary_hits += 1
                 else:
-                    localized_tp += 1
+                    loc_tp += 1
             else:
-                fn += 1
+                cls_fn += 1
+                loc_fn += 1
         else:
             if predicted_positive:
-                fp += 1
+                cls_fp += 1
+                loc_fp += 1
             else:
-                tn += 1
+                cls_tn += 1
 
         if expect_oq:
             abstention_total += 1
-            if any(q.category == target_cat for q in oqs) or len(oqs) > 0:
+            if any(q.category == target_cat for q in oqs):
                 abstention_hits += 1
 
-    precision = tp / (tp + fp) if (tp + fp) else 0.0
-    recall = tp / (tp + fn) if (tp + fn) else 0.0
-    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
-    specificity = tn / (tn + fp) if (tn + fp) else 0.0
+    cls_prec = cls_tp / (cls_tp + cls_fp) if (cls_tp + cls_fp) else 0.0
+    cls_rec = cls_tp / (cls_tp + cls_fn) if (cls_tp + cls_fn) else 0.0
+    cls_f1 = (2 * cls_prec * cls_rec / (cls_prec + cls_rec)) if (cls_prec + cls_rec) else 0.0
+    specificity = cls_tn / (cls_tn + cls_fp) if (cls_tn + cls_fp) else 0.0
+
+    loc_prec = loc_tp / (loc_tp + loc_fp) if (loc_tp + loc_fp) else 0.0
+    loc_rec = loc_tp / (loc_tp + loc_fn) if (loc_tp + loc_fn) else 0.0
+    loc_f1 = (2 * loc_prec * loc_rec / (loc_prec + loc_rec)) if (loc_prec + loc_rec) else 0.0
+
     return {
         "cases": len(cases),
-        "tp": tp,
-        "localized_tp": localized_tp,
-        "fp_clean_controls": fp,
-        "tn_clean_controls": tn,
-        "fn": fn,
-        "precision": round(precision, 4),
-        "recall": round(recall, 4),
-        "f1": round(f1, 4),
-        "clean_control_specificity": round(specificity, 4),
+        "iou_threshold": iou_threshold,
+        "classification": {
+            "tp": cls_tp,
+            "fp_clean_controls": cls_fp,
+            "tn_clean_controls": cls_tn,
+            "fn": cls_fn,
+            "precision": round(cls_prec, 4),
+            "recall": round(cls_rec, 4),
+            "f1": round(cls_f1, 4),
+            "clean_control_specificity": round(specificity, 4),
+        },
+        "localization": {
+            "localized_tp": loc_tp,
+            "localized_fp": loc_fp,
+            "localized_fn": loc_fn,
+            "exact_boundary_matches": exact_boundary_hits,
+            "precision": round(loc_prec, 4),
+            "recall": round(loc_rec, 4),
+            "f1": round(loc_f1, 4),
+        },
         "abstention_hits": f"{abstention_hits}/{abstention_total}",
     }
 
 
+def _norm_matches_strict(finding_article: str, finding_part: str, expected_article: str, expected_part: str) -> bool:
+    """Verify exact article number overlap and KoAP 13.11 part match."""
+    pred_arts = set(_ARTICLE_NUM_RE.findall(finding_article + " " + finding_part))
+    exp_arts = set(_ARTICLE_NUM_RE.findall(expected_article + " " + expected_part))
+    if not exp_arts or not (pred_arts & exp_arts):
+        return False
+    exp_koap = _KOAP_PART_RE.search(expected_part)
+    if exp_koap:
+        pred_koap = _KOAP_PART_RE.search(finding_part)
+        if not pred_koap:
+            return False
+        exp_p = exp_koap.group(1)
+        pred_p = pred_koap.group(1)
+        if exp_p != pred_p and exp_p not in pred_p.split("–") and exp_p not in pred_p.split("-"):
+            return False
+    return True
+
+
 def _evaluate_stress_cases(stress_cases: list[dict[str, Any]], variant: str) -> dict[str, Any]:
     hits = 0
-    norm_matches = 0
+    strict_norm_hits = 0
     for sc in stress_cases:
         _, blocks, _, _, _ = decompose_document(sc["vulnerable_clause"], sc["doc_type"])
         if variant == "local_baseline":
@@ -90,107 +141,150 @@ def _evaluate_stress_cases(stress_cases: list[dict[str, Any]], variant: str) -> 
         matched = [f for f in findings if f.category == sc["category"]]
         if matched:
             hits += 1
-            if any(sc["law_code"].split("/")[0].strip() in f.legal_norm.law_code for f in matched):
-                norm_matches += 1
+            if any(
+                _norm_matches_strict(f.legal_norm.article, f.legal_norm.part, sc["article"], sc["part"])
+                for f in matched
+            ):
+                strict_norm_hits += 1
     return {
         "total": len(stress_cases),
         "risk_hits": hits,
         "risk_recall": round(hits / len(stress_cases), 4) if stress_cases else 0.0,
-        "grounded_norm_hits": norm_matches,
+        "strict_article_and_part_hits": strict_norm_hits,
     }
 
 
-def _evaluate_local_segmentation_lossless(cases: list[dict[str, Any]]) -> dict[str, Any]:
+def _boundary_f1(pred_starts: list[int], ref_starts: list[int], tolerance: int = 50) -> float:
+    """Compute boundary F1 over internal split starts (>0) within character tolerance."""
+    p_int = [s for s in pred_starts if s > 0]
+    r_int = [s for s in ref_starts if s > 0]
+    if not p_int and not r_int:
+        return 1.0
+    if not p_int or not r_int:
+        return 0.0
+    used_ref: set[int] = set()
+    tp = 0
+    for ps in p_int:
+        for idx, rs in enumerate(r_int):
+            if idx not in used_ref and abs(ps - rs) <= tolerance:
+                tp += 1
+                used_ref.add(idx)
+                break
+    prec = tp / len(p_int)
+    rec = tp / len(r_int)
+    return (2 * prec * rec / (prec + rec)) if (prec + rec) else 0.0
+
+
+def _evaluate_local_segmentation(seg_path: Path) -> dict[str, Any]:
+    """Evaluate local segmenters against local_segmentation_eval_v1.json."""
+    payload = json.loads(seg_path.read_text(encoding="utf-8"))
+    docs = payload["docs"]
+
+    fixed_f1s, head_f1s, sem_f1s = [], [], []
+    char_accs = []
     all_lossless = True
-    fixed_counts = []
-    heading_counts = []
-    main_counts = []
-    for case in cases:
-        text = case["text"]
-        doc_type = case.get("doc_type", "unknown")
+
+    for doc in docs:
+        text = doc["text"]
+        doc_type = doc["doc_type"]
+        ref_blocks = doc["reference_blocks"]
+        ref_starts = [b["start"] for b in ref_blocks]
+
         fixed = split_blocks_fixed(text, max_chars=400)
         headings = split_blocks_headings(text)
         _, blocks, _, _, lossless = decompose_document(text, doc_type)
         all_lossless = all_lossless and lossless
-        fixed_counts.append(len(fixed))
-        heading_counts.append(len(headings))
-        main_counts.append(len(blocks))
+
+        fixed_f1s.append(_boundary_f1([int(b["start"]) for b in fixed], ref_starts))
+        head_f1s.append(_boundary_f1([int(b["start"]) for b in headings], ref_starts))
+        sem_f1s.append(_boundary_f1([b.start for b in blocks], ref_starts))
+
+        # Character-level block_type accuracy by interval overlap
+        correct_chars = 0
+        for rb in ref_blocks:
+            r_s, r_e, r_type = rb["start"], rb["end"], rb["block_type"]
+            for pb in blocks:
+                if pb.block_type == r_type:
+                    correct_chars += max(0, min(pb.end, r_e) - max(pb.start, r_s))
+        char_accs.append(correct_chars / max(len(text), 1))
+
     return {
-        "docs_checked": len(cases),
+        "dataset": seg_path.name,
+        "docs_checked": len(docs),
         "all_lossless_100pct": all_lossless,
-        "avg_fixed_blocks": round(sum(fixed_counts) / len(fixed_counts), 2),
-        "avg_heading_blocks": round(sum(heading_counts) / len(heading_counts), 2),
-        "avg_semantic_blocks": round(sum(main_counts) / len(main_counts), 2),
+        "fixed_splitter_boundary_f1": round(sum(fixed_f1s) / len(fixed_f1s), 4),
+        "headings_baseline_boundary_f1": round(sum(head_f1s) / len(head_f1s), 4),
+        "local_semantic_boundary_f1": round(sum(sem_f1s) / len(sem_f1s), 4),
+        "local_block_type_char_accuracy": round(sum(char_accs) / len(char_accs), 4),
     }
 
 
 def write_ru_svg(out_path: Path, report: dict[str, Any]) -> None:
-    """Compare Local Baseline, Local Main, LLM Checklist, and LLM Methodology v6."""
-    unseen = report["unseen_honest_v2"]
-    blind = report["blind_holdout_v1"]
+    """Plot Localized F1 across known_pattern, blind, independent_eval_v1, and LLM benchmarks."""
+    u = report["unseen_honest_v2"]
+    b = report["blind_holdout_v1"]
+    ind = report["independent_eval_v1"]
     llm = report.get("llm_benchmarks_from_legaltech", {})
     llm_u = llm.get("unseen-honest-v2-ab.json", {}).get("variants", {})
     llm_b = llm.get("blind-holdout-v1-ab.json", {}).get("variants", {})
 
     rows = [
-        ("unseen_honest_v2 · F1", unseen["local_baseline"]["f1"], "#9aa7b2", "Local Baseline"),
-        ("unseen_honest_v2 · F1", unseen["local_main"]["f1"], "#28658c", "Local Main (v6)"),
-        ("unseen_honest_v2 · F1", llm_u.get("checklist", {}).get("f1", 0.0), "#d08c60", "LLM Checklist"),
+        ("unseen_honest_v2 (dev) · Loc F1", u["local_baseline"]["localization"]["f1"], "#9aa7b2", "Local Baseline"),
+        ("unseen_honest_v2 (dev) · Loc F1", u["local_main"]["localization"]["f1"], "#28658c", "Local Main (v6)"),
+        ("unseen_honest_v2 · Case F1", llm_u.get("checklist", {}).get("f1", 0.0), "#d08c60", "LLM Checklist"),
         (
-            "unseen_honest_v2 · F1",
+            "unseen_honest_v2 · Case F1",
             llm_u.get("risk-methodology-v6", {}).get("f1", 0.0),
             "#1f6f5b",
-            "LLM v6 + Harness",
+            "LLM v6+Harness",
+        ),
+        ("blind_holdout_v1 · Loc F1", b["local_baseline"]["localization"]["f1"], "#9aa7b2", "Local Baseline"),
+        ("blind_holdout_v1 · Loc F1", b["local_main"]["localization"]["f1"], "#28658c", "Local Main (v6)"),
+        ("blind_holdout_v1 · Case F1", llm_b.get("checklist", {}).get("f1", 0.0), "#d08c60", "LLM Checklist"),
+        (
+            "blind_holdout_v1 · Case F1",
+            llm_b.get("risk-methodology-v6", {}).get("f1", 0.0),
+            "#1f6f5b",
+            "LLM v6+Harness",
         ),
         (
-            "unseen_honest_v2 · Clean Spec",
-            unseen["local_baseline"]["clean_control_specificity"],
+            "independent_eval_v1 (frozen) · Loc F1",
+            ind["local_baseline"]["localization"]["f1"],
             "#9aa7b2",
             "Local Baseline",
         ),
         (
-            "unseen_honest_v2 · Clean Spec",
-            unseen["local_main"]["clean_control_specificity"],
+            "independent_eval_v1 (frozen) · Loc F1",
+            ind["local_main"]["localization"]["f1"],
             "#28658c",
             "Local Main (v6)",
         ),
         (
-            "unseen_honest_v2 · Clean Spec",
-            llm_u.get("checklist", {}).get("clean_control_specificity", 0.0),
-            "#d08c60",
-            "LLM Checklist",
+            "independent_eval_v1 · Clean Spec",
+            ind["local_baseline"]["classification"]["clean_control_specificity"],
+            "#9aa7b2",
+            "Local Baseline",
         ),
         (
-            "unseen_honest_v2 · Clean Spec",
-            llm_u.get("risk-methodology-v6", {}).get("clean_control_specificity", 0.0),
-            "#1f6f5b",
-            "LLM v6 + Harness",
-        ),
-        ("blind_holdout_v1 · F1", blind["local_baseline"]["f1"], "#9aa7b2", "Local Baseline"),
-        ("blind_holdout_v1 · F1", blind["local_main"]["f1"], "#28658c", "Local Main (v6)"),
-        ("blind_holdout_v1 · F1", llm_b.get("checklist", {}).get("f1", 0.0), "#d08c60", "LLM Checklist"),
-        (
-            "blind_holdout_v1 · F1",
-            llm_b.get("risk-methodology-v6", {}).get("f1", 0.0),
-            "#1f6f5b",
-            "LLM v6 + Harness",
+            "independent_eval_v1 · Clean Spec",
+            ind["local_main"]["classification"]["clean_control_specificity"],
+            "#28658c",
+            "Local Main (v6)",
         ),
     ]
 
-    width, left, row_h = 980, 270, 28
+    width, left, row_h = 1000, 320, 28
     height = 130 + row_h * len(rows)
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">',
         '<rect width="100%" height="100%" fill="white"/>',
         '<text x="20" y="28" font-family="sans-serif" font-size="18" font-weight="bold">'
-        "RU Legal Risk Evaluation: Baselines vs Main Models</text>",
+        "RU Legal Evaluation: Strict IoU Localization &amp; Independent Set</text>",
         '<text x="20" y="50" font-family="sans-serif" font-size="12" fill="#444">'
-        "unseen_honest_v2 (18 cases) and blind_holdout_v1 (12 cases) · Local + Verified LLM A/B</text>",
-        '<text x="20" y="70" font-family="sans-serif" font-size="12" fill="#555">'
-        "Grey=Local Baseline | Blue=Local Main (v6) | Orange=LLM Checklist | Green=LLM v6+Harness</text>",
+        "IoU >= 0.30 localization | Grey=Local Base | Blue=Local Main | Orange=LLM Checklist | Green=LLM v6</text>",
     ]
     for idx, (metric_label, val, color, model_name) in enumerate(rows):
-        y = 90 + idx * row_h
+        y = 82 + idx * row_h
         bar_len = max(float(val), 0.0) * 560
         label = f"{metric_label} [{model_name}]"
         parts.extend(
@@ -216,23 +310,31 @@ def main() -> None:
 
     unseen = json.loads((args.ru_dir / "unseen_honest_v2.json").read_text(encoding="utf-8"))
     blind = json.loads((args.ru_dir / "blind_holdout_v1.json").read_text(encoding="utf-8"))
+    indep = json.loads((args.ru_dir / "independent_eval_v1.json").read_text(encoding="utf-8"))
     stress = json.loads((args.ru_dir / "stress_cases_v1.json").read_text(encoding="utf-8"))
     llm_ref = json.loads(args.llm_ref.read_text(encoding="utf-8")) if args.llm_ref.exists() else {}
 
     report = {
         "unseen_honest_v2": {
+            "role": "known_pattern_dev_check_for_local_rules",
             "local_baseline": _score_case_set(unseen, "local_baseline"),
             "local_main": _score_case_set(unseen, "local_main"),
         },
         "blind_holdout_v1": {
+            "role": "known_pattern_holdout_check_for_local_rules",
             "local_baseline": _score_case_set(blind, "local_baseline"),
             "local_main": _score_case_set(blind, "local_main"),
+        },
+        "independent_eval_v1": {
+            "role": "independent_frozen_rules_test_set",
+            "local_baseline": _score_case_set(indep, "local_baseline"),
+            "local_main": _score_case_set(indep, "local_main"),
         },
         "stress_cases_v1": {
             "local_baseline": _evaluate_stress_cases(stress, "local_baseline"),
             "local_main": _evaluate_stress_cases(stress, "local_main"),
         },
-        "segmentation_lossless_check": _evaluate_local_segmentation_lossless(unseen + blind),
+        "local_segmentation_eval": _evaluate_local_segmentation(args.ru_dir / "local_segmentation_eval_v1.json"),
         "llm_benchmarks_from_legaltech": llm_ref,
     }
 
@@ -241,7 +343,9 @@ def main() -> None:
     write_ru_svg(args.figure, report)
     print(
         json.dumps(
-            {k: v for k, v in report.items() if k != "llm_benchmarks_from_legaltech"}, ensure_ascii=False, indent=2
+            {k: v for k, v in report.items() if k != "llm_benchmarks_from_legaltech"},
+            ensure_ascii=False,
+            indent=2,
         )
     )
 
