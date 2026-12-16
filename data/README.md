@@ -8,12 +8,16 @@
 
 ## 1. `data/raw/CUADv1.json` (не коммитится в Git)
 
-- **Источник:** [The Atticus Project — CUAD](https://github.com/The-Atticus-Project/cuad)
+- **Источник:** [The Atticus Project — CUAD](https://github.com/The-Atticus-Project/cuad), официальный архив на Zenodo: [`CUAD_v1.zip`](https://zenodo.org/records/4595826/files/CUAD_v1.zip?download=1) ([страница релиза на Zenodo](https://zenodo.org/records/4595826)).
 - **Размер:** `40 128 638` байт (~40 МБ, превышает лимит Git/pre-commit `500 KB`, поэтому исключён через `.gitignore`).
-- **SHA-256:** `ed0b77d85bdf4014d7495800e8e4a70565b48ee6f8a2e5dca9cf8655dbf10eae`
+- **SHA-256 (`CUADv1.json`):** `ed0b77d85bdf4014d7495800e8e4a70565b48ee6f8a2e5dca9cf8655dbf10eae`
 - **Воспроизведение:**
-  1. Скачайте архив `CUAD_v1.zip` из официального репозитория `The-Atticus-Project/cuad` и распакуйте `CUADv1.json` в `data/raw/CUADv1.json`.
-  2. Проверьте целостность и повторите EDA:
+  1. Скачайте и распакуйте `CUAD_v1.zip` в `data/raw/CUADv1.json`:
+     ```bash
+     curl -L "https://zenodo.org/records/4595826/files/CUAD_v1.zip?download=1" -o /tmp/CUAD_v1.zip
+     unzip -o /tmp/CUAD_v1.zip CUAD_v1/CUAD_v1.json -d /tmp && mv /tmp/CUAD_v1/CUAD_v1.json data/raw/CUADv1.json
+     ```
+  2. Проверьте контрольную сумму и повторите EDA:
      ```bash
      shasum -a 256 data/raw/CUADv1.json
      uv run python scripts/eda.py data/raw/CUADv1.json --ru-dir data/ru_legal
