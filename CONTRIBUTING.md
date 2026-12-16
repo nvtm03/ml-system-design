@@ -77,9 +77,9 @@ uv run ruff format --check .
    - `check-added-large-files` — запрет на коммит файлов крупнее 500 КБ;
    - `check-merge-conflict` — проверка отсутствия маркеров конфликта слияния;
    - `detect-private-key` — защита от случайной утечки приватных ключей.
-2. Хуки `ruff-pre-commit`:
-   - `ruff --fix` — линтинг Python-кода с автоисправлением;
-   - `ruff-format` — автоформатирование Python-кода.
+2. Локальные хуки `repo: local` (синхронизированы с версией Ruff из `uv.lock`):
+   - `uv run ruff check --fix` — линтинг Python-кода с автоисправлением;
+   - `uv run ruff format` — автоформатирование Python-кода.
 
 ### Активация git-хуков локально
 
