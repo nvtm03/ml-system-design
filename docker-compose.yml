@@ -1,0 +1,15 @@
+services:
+  contract-ai-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: contract-ai-api
+    ports:
+      - "8000:8000"
+    environment:
+      CONTRACT_AI_DB: /app/data/runtime/contract_ai.sqlite3
+      CONTRACT_AI_MODEL: /app/artifacts/cuad_main_model.joblib
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+      - ./data/runtime:/app/data/runtime
+    restart: unless-stopped

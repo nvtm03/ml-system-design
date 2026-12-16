@@ -1,0 +1,13 @@
+.git
+.venv
+.ruff_cache
+.pytest_cache
+__pycache__
+*.pyc
+.env
+AGENTS.md
+data/raw
+data/runtime
+reports
+docs
+tests

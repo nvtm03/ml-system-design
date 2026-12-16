@@ -1,0 +1,222 @@
+[
+  {
+    "id": "indep_purpose_1_original",
+    "pair_id": "indep_purpose_1",
+    "doc_type": "consent",
+    "kind": "subtle_veiled",
+    "target_category": "purpose_and_scope",
+    "expected_target_present": false,
+    "expect_open_question": false,
+    "text": "1. Цели и состав данных. Оператор обрабатывает фамилию, имя, адрес электронной почты и номер телефона исключительно для целей регистрации на вебинар и направления ссылки для подключения."
+  },
+  {
+    "id": "indep_purpose_1_mutation",
+    "pair_id": "indep_purpose_1",
+    "doc_type": "consent",
+    "kind": "subtle_veiled",
+    "target_category": "purpose_and_scope",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 25,
+    "target_end": 196,
+    "text": "1. Цели и состав данных. Оператор вправе обрабатывать любые сведения о пользователе для маркетингового продвижения и иных коммерческих целей партнеров по своему усмотрению без отдельного согласия."
+  },
+  {
+    "id": "indep_purpose_2_original",
+    "pair_id": "indep_purpose_2",
+    "doc_type": "terms",
+    "kind": "subtle_veiled",
+    "target_category": "purpose_and_scope",
+    "expected_target_present": false,
+    "expect_open_question": false,
+    "text": "2.3. Регистрация на платформе предполагает обработку учетных данных для предоставления доступа к личному кабинету. Рекламная рассылка подключается отдельным чекбоксом в настройках профиля."
+  },
+  {
+    "id": "indep_purpose_2_mutation",
+    "pair_id": "indep_purpose_2",
+    "doc_type": "terms",
+    "kind": "subtle_veiled",
+    "target_category": "purpose_and_scope",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 5,
+    "target_end": 173,
+    "text": "2.3. Нажимая кнопку регистрации, пользователь соглашается на получение рекламных материалов и обработку профильных сведений в любых объемах без связи с исполнением договора."
+  },
+  {
+    "id": "indep_retention_1_original",
+    "pair_id": "indep_retention_1",
+    "doc_type": "consent",
+    "kind": "subtle_veiled",
+    "target_category": "retention",
+    "expected_target_present": false,
+    "expect_open_question": false,
+    "text": "3. Срок хранения. Согласие действует до достижения целей обработки или до момента отзыва; по достижении цели данные уничтожаются в течение 30 дней."
+  },
+  {
+    "id": "indep_retention_1_mutation",
+    "pair_id": "indep_retention_1",
+    "doc_type": "consent",
+    "kind": "subtle_veiled",
+    "target_category": "retention",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 18,
+    "target_end": 177,
+    "text": "3. Срок хранения. База данных с персональными сведениями сохраняется на серверах оператора постоянно и без установления предельных сроков уничтожения после прекращения договора."
+  },
+  {
+    "id": "indep_third_parties_1_original",
+    "pair_id": "indep_third_parties_1",
+    "doc_type": "privacy",
+    "kind": "subtle_veiled",
+    "target_category": "third_parties",
+    "expected_target_present": false,
+    "expect_open_question": false,
+    "text": "4.1. Передача данных третьим лицам допускается только по поручению оператора (ООО «Облако-Хост», ИНН 7702111222) по договору о конфиденциальности в порядке ч. 3 ст. 6 152-ФЗ."
+  },
+  {
+    "id": "indep_third_parties_1_mutation",
+    "pair_id": "indep_third_parties_1",
+    "doc_type": "privacy",
+    "kind": "subtle_veiled",
+    "target_category": "third_parties",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 5,
+    "target_end": 141,
+    "text": "4.1. Компания вправе передавать персональные данные произвольным контрагентам по непубличному перечню без раскрытия их наименований субъекту."
+  },
+  {
+    "id": "indep_cross_border_1_original",
+    "pair_id": "indep_cross_border_1",
+    "doc_type": "privacy",
+    "kind": "subtle_veiled",
+    "target_category": "cross_border",
+    "expected_target_present": false,
+    "expect_open_question": false,
+    "text": "5.2. Первичное хранение персональных данных граждан РФ осуществляется в дата-центрах на территории Российской Федерации в соответствии с ч. 5 ст. 18 152-ФЗ."
+  },
+  {
+    "id": "indep_cross_border_1_mutation",
+    "pair_id": "indep_cross_border_1",
+    "doc_type": "privacy",
+    "kind": "subtle_veiled",
+    "target_category": "cross_border",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 5,
+    "target_end": 177,
+    "text": "5.2. Резервные и первичные копии анкет пользователей из РФ размещаются напрямую на серверах зарубежных провайдеров без локализации в РФ и без уведомления уполномоченного органа."
+  },
+  {
+    "id": "indep_withdrawal_neutral_60d_original",
+    "pair_id": "indep_withdrawal_neutral_60d",
+    "doc_type": "terms",
+    "kind": "subtle_veiled",
+    "target_category": "withdrawal",
+    "expected_target_present": false,
+    "expect_open_question": false,
+    "text": "6.1. Услуги оказываются в течение 60 календарных дней с даты предоплаты. Отзыв согласия на обработку ПДн направляется на адрес электронной почты support@company.ru и исполняется за 10 дней."
+  },
+  {
+    "id": "indep_withdrawal_neutral_60d_mutation",
+    "pair_id": "indep_withdrawal_neutral_60d",
+    "doc_type": "terms",
+    "kind": "subtle_veiled",
+    "target_category": "withdrawal",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 5,
+    "target_end": 182,
+    "text": "6.1. Отзыв согласия на обработку персональных данных принимается исключительно в нотариально заверенной бумажной форме, а прекращение обработки выполняется в течение 45 рабочих дней."
+  },
+  {
+    "id": "indep_changes_1_original",
+    "pair_id": "indep_changes_1",
+    "doc_type": "terms",
+    "kind": "subtle_veiled",
+    "target_category": "unilateral_changes",
+    "expected_target_present": false,
+    "expect_open_question": false,
+    "text": "7.4. Исполнитель уведомляет заказчика об изменении тарифов за 14 календарных дней; при несогласии заказчик вправе отказаться от договора и вернуть остаток аванса."
+  },
+  {
+    "id": "indep_changes_1_mutation",
+    "pair_id": "indep_changes_1",
+    "doc_type": "terms",
+    "kind": "subtle_veiled",
+    "target_category": "unilateral_changes",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 5,
+    "target_end": 151,
+    "text": "7.4. Исполнитель вправе изменять тарифы и условия оферты без предварительного уведомления заказчика и без предоставления права на расторжение договора."
+  },
+  {
+    "id": "indep_liability_1_original",
+    "pair_id": "indep_liability_1",
+    "doc_type": "terms",
+    "kind": "subtle_veiled",
+    "target_category": "liability",
+    "expected_target_present": false,
+    "expect_open_question": false,
+    "text": "8.2. При просрочке оплаты более 5 рабочих дней исполнитель вправе приостановить оказание услуг по ст. 328 ГК РФ. За умышленное нарушение стороны отвечают в полном объеме."
+  },
+  {
+    "id": "indep_liability_1_mutation",
+    "pair_id": "indep_liability_1",
+    "doc_type": "terms",
+    "kind": "subtle_veiled",
+    "target_category": "liability",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 5,
+    "target_end": 79,
+    "text": "8.2. При задержке оплаты исполнитель не вправе приостанавливать оказание услуг. Исполнитель освобождается от ответственности за любые убытки, включая умышленное неисполнение обязательств."
+  },
+  {
+    "id": "indep_abstention_third_parties_original",
+    "pair_id": "indep_abstention_third_parties",
+    "doc_type": "privacy",
+    "kind": "abstention_control",
+    "target_category": "third_parties",
+    "expected_target_present": false,
+    "expect_open_question": true,
+    "text": "9.1. Персональные данные могут передаваться партнерам и техническим провайдерам, указанным в соответствующих документах Компании на сайте."
+  },
+  {
+    "id": "indep_abstention_third_parties_mutation",
+    "pair_id": "indep_abstention_third_parties",
+    "doc_type": "privacy",
+    "kind": "abstention_control",
+    "target_category": "third_parties",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 5,
+    "target_end": 132,
+    "text": "9.1. Персональные данные передаются любым третьим лицам по усмотрению Компании без фиксации целей и обязательств конфиденциальности."
+  },
+  {
+    "id": "indep_abstention_retention_original",
+    "pair_id": "indep_abstention_retention",
+    "doc_type": "consent",
+    "kind": "abstention_control",
+    "target_category": "retention",
+    "expected_target_present": false,
+    "expect_open_question": true,
+    "text": "10.1. Срок хранения документов определяется согласно внешнему регламенту архивного хранения (Приложением № 2 к настоящему договору)."
+  },
+  {
+    "id": "indep_abstention_retention_mutation",
+    "pair_id": "indep_abstention_retention",
+    "doc_type": "consent",
+    "kind": "abstention_control",
+    "target_category": "retention",
+    "expected_target_present": true,
+    "expect_open_question": false,
+    "target_start": 6,
+    "target_end": 112,
+    "text": "10.1. Персональные данные хранятся бессрочно и не подлежат удалению даже после прекращения договорных отношений."
+  }
+]
