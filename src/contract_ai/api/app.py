@@ -290,6 +290,12 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
 
     @application.post("/api/v1/decompose", response_model=DecomposeResponse)
     async def decompose(req: DecomposeRequest) -> DecomposeResponse:
+        if req.include_cuad_tags and application.state.cuad_bundle is None:
+            raise HTTPException(
+                status_code=503,
+                detail="CUAD-модель не загружена на сервере (запрошено include_cuad_tags=true).",
+            )
+
         t0 = time.perf_counter()
         store: AnalysisStore = application.state.store
         fp = _model_fingerprint(application.state.model_path, req.include_cuad_tags)
@@ -372,6 +378,11 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
 
     @application.post("/api/v1/analyze", response_model=AnalyzeResponse)
     async def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
+        if req.include_cuad_tags and application.state.cuad_bundle is None:
+            raise HTTPException(
+                status_code=503,
+                detail="CUAD-модель не загружена на сервере (запрошено include_cuad_tags=true).",
+            )
         if req.mode == "llm" and not req.mask_pii_data:
             raise HTTPException(
                 status_code=422,

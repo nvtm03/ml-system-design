@@ -345,3 +345,56 @@ def test_llm_model_change_invalidates_cache(tmp_path: Path, monkeypatch):
         assert r3.status_code == 200
         assert r3.json()["cached"] is False
         assert len(calls) == 2
+
+
+def test_all_caps_fio_masked_across_llm_prompt_response_and_job_and_phone_newline(tmp_path: Path, monkeypatch):
+    """Regression 4.2 & 4.3: ALL-CAPS FIO is masked everywhere and phone newline is preserved."""
+    captured_prompts: list[str] = []
+
+    def _fake_gemini(prompt: str, **kwargs):
+        captured_prompts.append(prompt)
+        return {"risks": [], "open_questions": []}
+
+    monkeypatch.setattr("contract_ai.llm_adapter.call_gemini_json", _fake_gemini)
+    app = create_app(db_path=tmp_path / "test.sqlite3")
+    raw_caps = "ИВАНОВ ИВАН ИВАНОВИЧ"
+    sample = f"Подписант: {raw_caps}\nТелефон +7 999 123-45-67\nСогласие действует до достижения целей обработки."
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/v1/analyze",
+            json={"text": sample, "doc_type": "consent", "mode": "llm", "mask_pii_data": True},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert raw_caps not in captured_prompts[0]
+        assert "[PHONE_1]\nСогласие" in body["blocks"][0]["text"]
+        assert raw_caps not in json.dumps(body, ensure_ascii=False)
+
+        job = client.get(f"/api/v1/jobs/{body['job_id']}").json()
+        assert raw_caps not in json.dumps(job, ensure_ascii=False)
+
+        # Cached repeat must also keep ALL-CAPS FIO masked
+        resp2 = client.post(
+            "/api/v1/analyze",
+            json={"text": sample, "doc_type": "consent", "mode": "llm", "mask_pii_data": True},
+        )
+        assert resp2.json()["cached"] is True
+        assert raw_caps not in json.dumps(resp2.json(), ensure_ascii=False)
+
+
+def test_missing_cuad_artifact_returns_503_when_cuad_requested(tmp_path: Path):
+    """Regression 4.5: explicit include_cuad_tags=True with missing model returns HTTP 503."""
+    missing_model = tmp_path / "does_not_exist.joblib"
+    app = create_app(db_path=tmp_path / "test.sqlite3", model_path=missing_model)
+    sample = "1. Общие положения.\nНастоящее соглашение регулирует порядок оказания информационных услуг."
+
+    with TestClient(app) as client:
+        r_dec_ok = client.post("/api/v1/decompose", json={"text": sample, "include_cuad_tags": False})
+        assert r_dec_ok.status_code == 200
+
+        r_dec_err = client.post("/api/v1/decompose", json={"text": sample, "include_cuad_tags": True})
+        assert r_dec_err.status_code == 503
+
+        r_ana_err = client.post("/api/v1/analyze", json={"text": sample, "mode": "local", "include_cuad_tags": True})
+        assert r_ana_err.status_code == 503

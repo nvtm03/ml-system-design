@@ -9,7 +9,13 @@ import joblib
 import pytest
 
 from contract_ai.cuad_models import predict_cuad_categories
-from contract_ai.llm_adapter import _batch_blocks
+from contract_ai.llm_adapter import (
+    LLM_RESPONSE_SCHEMA,
+    LLM_SYSTEM_INSTRUCTION,
+    LLMUnavailableError,
+    _batch_blocks,
+    analyze_blocks_with_llm,
+)
 from contract_ai.pii import mask_pii, unmask_pii
 from contract_ai.ru_risk import analyze_risks_baseline, analyze_risks_methodology, norm_matches_strict, span_iou
 from contract_ai.schemas import Block
@@ -323,3 +329,136 @@ def test_llm_batch_blocks_splits_oversized_single_block():
     for batch in batches:
         assert sum(len(chunk.text) for chunk in batch) <= 12_000
         assert all(chunk.id == "b001" for chunk in batch)
+
+
+def test_pii_masks_all_caps_fio_and_preserves_newline_after_phone():
+    """Regression 4.2 & 4.3: ALL-CAPS FIO must be masked and phone regex must keep trailing newline."""
+    sample_caps = "Реквизиты представителя: ИВАНОВ ИВАН ИВАНОВИЧ и ИВАНОВОЙ АННОЙ ИВАНОВНОЙ."
+    masked_caps, mapping_caps = mask_pii(sample_caps)
+    assert "ИВАНОВ ИВАН ИВАНОВИЧ" not in masked_caps
+    assert "ИВАНОВОЙ АННОЙ ИВАНОВНОЙ" not in masked_caps
+    assert "[FIO_1]" in masked_caps
+    assert "[FIO_2]" in masked_caps
+    assert unmask_pii(masked_caps, mapping_caps) == sample_caps
+
+    sample_phone = "Телефон +7 999 123-45-67\nДанные хранятся бессрочно."
+    masked_phone, mapping_phone = mask_pii(sample_phone)
+    assert masked_phone == "Телефон [PHONE_1]\nДанные хранятся бессрочно."
+    assert unmask_pii(masked_phone, mapping_phone) == sample_phone
+
+
+def test_llm_chunk_local_quote_grounding_and_schema_contract(monkeypatch):
+    """Regression 4.1 & 4.4: repeating quotes resolve to the exact sent chunk offset and pass schema."""
+    repeated_quote = "Оператор вправе хранить данные бессрочно без цели."
+    filler = "Стороны соблюдают правила документооборота и деловой этики. "
+    first_half = repeated_quote + " " + (filler * 210)
+    assert len(first_half) >= 11_900
+    full_text = first_half + "\n" + repeated_quote + " Дополнительное условие."
+    second_offset = full_text.rfind(repeated_quote)
+    assert second_offset >= 11_900
+
+    blk = Block(
+        id="b001",
+        block_type="term_and_retention",
+        title="Условия хранения",
+        summary="Условия хранения",
+        start=0,
+        end=len(full_text),
+        text=full_text,
+    )
+
+    # Check schema and prompt instructions cover required keys
+    for field in ("block_id", "criterion_id", "severity", "quote", "reason", "safe_alternative"):
+        assert field in LLM_SYSTEM_INSTRUCTION
+        assert field in LLM_RESPONSE_SCHEMA["properties"]["risks"]["items"]["required"]
+    for field in ("missing_fact", "question_for_lawyer"):
+        assert field in LLM_SYSTEM_INSTRUCTION
+        assert field in LLM_RESPONSE_SCHEMA["properties"]["open_questions"]["items"]["required"]
+
+    seen_schemas: list[dict | None] = []
+    call_idx = 0
+
+    def _fake_batch_2_only(prompt: str, response_schema=None, **kwargs):
+        nonlocal call_idx
+        call_idx += 1
+        seen_schemas.append(response_schema)
+        if call_idx == 1:
+            return {"risks": [], "open_questions": []}
+        return {
+            "risks": [
+                {
+                    "block_id": "b001",
+                    "criterion_id": "retention_indefinite",
+                    "severity": "critical",
+                    "quote": repeated_quote,
+                    "reason": "Бессрочное хранение в 2-м чанке.",
+                    "safe_alternative": "Ограничить срок хранения.",
+                }
+            ],
+            "open_questions": [],
+        }
+
+    monkeypatch.setattr("contract_ai.llm_adapter.call_gemini_json", _fake_batch_2_only)
+    findings, _ = analyze_blocks_with_llm([blk], "consent")
+    assert len(findings) == 1
+    assert findings[0].quote_start == second_offset
+    assert seen_schemas and seen_schemas[0] == LLM_RESPONSE_SCHEMA
+
+    # Both batches finding the same repeating quote must preserve both distinct offsets
+    def _fake_both_batches(prompt: str, **kwargs):
+        return {
+            "risks": [
+                {
+                    "block_id": "b001",
+                    "criterion_id": "retention_indefinite",
+                    "severity": "critical",
+                    "quote": repeated_quote,
+                    "reason": "Повторяющийся риск.",
+                    "safe_alternative": "Ограничить срок.",
+                }
+            ],
+            "open_questions": [],
+        }
+
+    monkeypatch.setattr("contract_ai.llm_adapter.call_gemini_json", _fake_both_batches)
+    both_findings, _ = analyze_blocks_with_llm([blk], "consent")
+    assert len(both_findings) == 2
+    assert both_findings[0].quote_start == 0
+    assert both_findings[1].quote_start == second_offset
+
+    # Quote existing ONLY in chunk 1 returned while analyzing chunk 2 must be rejected
+    chunk1_only_quote = "Уникальная фраза только первого фрагмента."
+    full_text_2 = chunk1_only_quote + " " + (filler * 220) + "\nНейтральный второй фрагмент."
+    blk2 = Block(
+        id="b001",
+        block_type="term_and_retention",
+        title="Условия",
+        summary="Условия",
+        start=0,
+        end=len(full_text_2),
+        text=full_text_2,
+    )
+    batch_num = 0
+
+    def _fake_cross_chunk_leak(prompt: str, **kwargs):
+        nonlocal batch_num
+        batch_num += 1
+        if batch_num == 1:
+            return {"risks": [], "open_questions": []}
+        return {
+            "risks": [
+                {
+                    "block_id": "b001",
+                    "criterion_id": "retention_indefinite",
+                    "severity": "critical",
+                    "quote": chunk1_only_quote,
+                    "reason": "Чужая цитата.",
+                    "safe_alternative": "Редакция.",
+                }
+            ],
+            "open_questions": [],
+        }
+
+    monkeypatch.setattr("contract_ai.llm_adapter.call_gemini_json", _fake_cross_chunk_leak)
+    with pytest.raises(LLMUnavailableError):
+        analyze_blocks_with_llm([blk2], "consent")
