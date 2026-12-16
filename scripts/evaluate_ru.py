@@ -23,6 +23,8 @@ def _score_case_set(
     cls_tp = cls_fp = cls_fn = cls_tn = 0
     loc_tp = loc_fp = loc_fn = 0
     exact_boundary_hits = 0
+    extra_target_findings = 0
+    extra_other_findings = 0
     abstention_total = 0
     abstention_hits = 0
 
@@ -42,11 +44,15 @@ def _score_case_set(
             findings, oqs, _ = analyze_risks_methodology(blocks)
 
         matched = [f for f in findings if f.category == target_cat]
+        other_findings = [f for f in findings if f.category != target_cat]
+        extra_other_findings += len(other_findings)
         predicted_positive = len(matched) > 0
 
         if expected_present:
             if predicted_positive:
                 cls_tp += 1
+                if len(matched) > 1:
+                    extra_target_findings += len(matched) - 1
                 if target_start is not None and target_end is not None:
                     best_iou = max(span_iou(f.quote_start, f.quote_end, target_start, target_end) for f in matched)
                     if best_iou >= iou_threshold:
@@ -65,6 +71,8 @@ def _score_case_set(
             if predicted_positive:
                 cls_fp += 1
                 loc_fp += 1
+                if len(matched) > 1:
+                    extra_target_findings += len(matched) - 1
             else:
                 cls_tn += 1
 
@@ -96,10 +104,13 @@ def _score_case_set(
             "clean_control_specificity": round(specificity, 4),
         },
         "localization": {
+            "evaluation_mode": "target_level_localized_f1",
             "localized_tp": loc_tp,
             "localized_fp": loc_fp,
             "localized_fn": loc_fn,
             "exact_boundary_matches": exact_boundary_hits,
+            "extra_target_category_findings": extra_target_findings,
+            "extra_other_category_findings": extra_other_findings,
             "precision": round(loc_prec, 4),
             "recall": round(loc_rec, 4),
             "f1": round(loc_f1, 4),

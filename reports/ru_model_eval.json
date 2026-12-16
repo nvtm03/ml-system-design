@@ -15,10 +15,13 @@
         "clean_control_specificity": 0.7778
       },
       "localization": {
+        "evaluation_mode": "target_level_localized_f1",
         "localized_tp": 4,
         "localized_fp": 3,
         "localized_fn": 5,
         "exact_boundary_matches": 1,
+        "extra_target_category_findings": 0,
+        "extra_other_category_findings": 3,
         "precision": 0.5714,
         "recall": 0.4444,
         "f1": 0.5
@@ -39,10 +42,13 @@
         "clean_control_specificity": 0.8889
       },
       "localization": {
+        "evaluation_mode": "target_level_localized_f1",
         "localized_tp": 9,
         "localized_fp": 1,
         "localized_fn": 0,
         "exact_boundary_matches": 3,
+        "extra_target_category_findings": 0,
+        "extra_other_category_findings": 0,
         "precision": 0.9,
         "recall": 1.0,
         "f1": 0.9474
@@ -66,10 +72,13 @@
         "clean_control_specificity": 0.8333
       },
       "localization": {
+        "evaluation_mode": "target_level_localized_f1",
         "localized_tp": 6,
         "localized_fp": 1,
         "localized_fn": 0,
         "exact_boundary_matches": 3,
+        "extra_target_category_findings": 4,
+        "extra_other_category_findings": 7,
         "precision": 0.8571,
         "recall": 1.0,
         "f1": 0.9231
@@ -90,10 +99,13 @@
         "clean_control_specificity": 1.0
       },
       "localization": {
+        "evaluation_mode": "target_level_localized_f1",
         "localized_tp": 6,
         "localized_fp": 0,
         "localized_fn": 0,
         "exact_boundary_matches": 3,
+        "extra_target_category_findings": 0,
+        "extra_other_category_findings": 1,
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0
@@ -118,10 +130,13 @@
         "clean_control_specificity": 0.5
       },
       "localization": {
+        "evaluation_mode": "target_level_localized_f1",
         "localized_tp": 8,
         "localized_fp": 5,
         "localized_fn": 2,
         "exact_boundary_matches": 8,
+        "extra_target_category_findings": 1,
+        "extra_other_category_findings": 3,
         "precision": 0.6154,
         "recall": 0.8,
         "f1": 0.6957
@@ -142,10 +157,13 @@
         "clean_control_specificity": 1.0
       },
       "localization": {
+        "evaluation_mode": "target_level_localized_f1",
         "localized_tp": 10,
         "localized_fp": 0,
         "localized_fn": 0,
         "exact_boundary_matches": 10,
+        "extra_target_category_findings": 1,
+        "extra_other_category_findings": 0,
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0

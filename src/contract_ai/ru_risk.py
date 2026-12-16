@@ -55,10 +55,87 @@ _PRIMARY_LAW_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("ГК РФ", re.compile(r"гк\s+рф", re.I)),
     ("ЗоЗПП", re.compile(r"зозпп|защит\w+\s+прав\s+потребител", re.I)),
 )
+_STRUCT_REF_RE = re.compile(
+    r"(?:(?:ч\.|п\.)\s*(?P<pre_p>\d+(?:\.\d+)?(?:\s*(?:[–-]|,)\s*\d+(?:\.\d+)?)*)\s*)?"
+    r"(?:ст\.|стать\w+)\s*(?P<art>\d+(?:\.\d+)?)"
+    r"(?:\s*\(?\s*(?:ч\.|п\.)\s*(?P<post_p>\d+(?:\.\d+)?(?:\s*(?:[–-]|,)\s*\d+(?:\.\d+)?)*)\s*\)?)?",
+    re.I,
+)
+_PROHIBITION_ACTION_RE = re.compile(
+    r"(?:"
+    r"(?:не\s+вправе|не\s+имеет\s+права|не\s+может)\s+(?:хранить|передавать|раскрывать|обрабатывать|собирать|изменять|пересматривать)"
+    r"|(?:запрещен[оаы]?|запрещается)\b"
+    r"|бессрочн\w*\s+хранен\w*[^.;]*?\s+не\s+допускается"
+    r"|передач\w*\s+[^.;]*?(?:третьим|за\s+рубеж|иностранн)[^.;]*?\s+не\s+(?:допускается|осуществляется|производится)"
+    r"|изменени\w*\s+[^.;]*?без\s+уведомления[^.;]*?\s+не\s+допускается"
+    r")",
+    re.I,
+)
 
 
-def _extract_primary_laws(text: str) -> set[str]:
-    return {name for name, pat in _PRIMARY_LAW_PATTERNS if pat.search(text)}
+def _is_prohibited_action(low_sentence: str) -> bool:
+    """Return True when a sentence prohibits or denies a potentially risky action."""
+    return bool(_PROHIBITION_ACTION_RE.search(low_sentence))
+
+
+def _expand_part_spec(spec: str | None) -> set[str]:
+    if not spec:
+        return set()
+    parts: set[str] = set()
+    for token in spec.split(","):
+        cleaned = token.strip()
+        range_match = re.match(r"^(\d+)\s*[–-]\s*(\d+)$", cleaned)
+        if range_match:
+            lo, hi = int(range_match.group(1)), int(range_match.group(2))
+            if hi >= lo and (hi - lo) <= 20:
+                parts.update(str(v) for v in range(lo, hi + 1))
+                continue
+        parts.add(cleaned)
+    return parts
+
+
+def _parse_structured_refs(
+    law_hint: str,
+    article_text: str,
+    part_text: str,
+) -> dict[tuple[str, str], set[str] | None]:
+    """Extract structured (law_code, article) -> optional set of parts/paragraphs."""
+    hint_laws = [name for name, pat in _PRIMARY_LAW_PATTERNS if pat.search(law_hint)]
+    result: dict[tuple[str, str], set[str] | None] = {}
+
+    for source in (article_text, part_text):
+        for seg in source.split(";"):
+            law_spans: list[tuple[int, str]] = []
+            for name, pat in _PRIMARY_LAW_PATTERNS:
+                for lm in pat.finditer(seg):
+                    law_spans.append((lm.start(), name))
+            law_spans.sort(key=lambda pair: pair[0])
+
+            for rm in _STRUCT_REF_RE.finditer(seg):
+                art = rm.group("art")
+                if art in ("13.11", "14.8"):
+                    continue
+                pos = rm.start()
+                bound_law: str | None = None
+                for l_pos, l_name in law_spans:
+                    if l_pos >= pos:
+                        bound_law = l_name
+                        break
+                if bound_law is None and law_spans:
+                    bound_law = law_spans[-1][1]
+                target_laws = [bound_law] if bound_law else hint_laws
+                if not target_laws:
+                    continue
+
+                p_set = _expand_part_spec(rm.group("pre_p")) | _expand_part_spec(rm.group("post_p"))
+                for law_name in target_laws:
+                    key = (law_name, art)
+                    existing = result.get(key)
+                    if p_set:
+                        result[key] = (existing | p_set) if existing else set(p_set)
+                    elif key not in result:
+                        result[key] = None
+    return result
 
 
 def norm_matches_strict(
@@ -69,15 +146,24 @@ def norm_matches_strict(
     expected_article: str,
     expected_part: str,
 ) -> bool:
-    """Validate substantive law code + article separately from KoAP sanction article and part."""
-    pred_laws = _extract_primary_laws(f"{finding_law} {finding_article} {finding_part}")
-    exp_laws = _extract_primary_laws(f"{expected_law} {expected_article} {expected_part}")
-    if exp_laws and not (pred_laws & exp_laws):
+    """Validate structured (law_code, article, part/paragraph) and KoAP sanction part separately."""
+    pred_refs = _parse_structured_refs(finding_law, finding_article, finding_part)
+    exp_refs = _parse_structured_refs(expected_law, expected_article, expected_part)
+    if not exp_refs:
         return False
 
-    pred_subst_arts = {a for a in _ARTICLE_NUM_RE.findall(finding_article) if a not in ("13.11", "14.8")}
-    exp_subst_arts = {a for a in _ARTICLE_NUM_RE.findall(expected_article) if a not in ("13.11", "14.8")}
-    if not exp_subst_arts or not (pred_subst_arts & exp_subst_arts):
+    substantive_match = False
+    for key, exp_parts in exp_refs.items():
+        if key not in pred_refs:
+            continue
+        pred_parts = pred_refs[key]
+        if exp_parts is not None:
+            if pred_parts is None or not (pred_parts & exp_parts):
+                continue
+        substantive_match = True
+        break
+
+    if not substantive_match:
         return False
 
     exp_koap = _KOAP_PART_RE.search(expected_part)
@@ -175,6 +261,8 @@ def analyze_risks_baseline(blocks: list[Block]) -> tuple[list[RiskFinding], list
 def _check_purpose(sentence: str) -> tuple[bool, bool, str]:
     """Check open-ended purposes/data scope or bundled mandatory ads without opt-out."""
     low = sentence.lower()
+    if _is_prohibited_action(low):
+        return False, False, ""
     open_ended = bool(
         re.search(
             r"(?:любых|иных)\s+(?:коммерческ\w*|маркетинг\w*|реклам\w*|цел\w*|задач\w*)"
@@ -201,6 +289,8 @@ def _check_purpose(sentence: str) -> tuple[bool, bool, str]:
 def _check_retention(sentence: str) -> tuple[bool, bool, str]:
     """Check perpetual or unanchored storage durations (distinguishing consent-until-withdrawal)."""
     low = sentence.lower()
+    if _is_prohibited_action(low):
+        return False, False, ""
     consent_until_withdrawal = bool(
         re.search(r"согласие\s+действует\s+.*?(?:до\s+(?:момента\s+)?отзыва|до\s+достижения)", low)
     )
@@ -223,6 +313,8 @@ def _check_retention(sentence: str) -> tuple[bool, bool, str]:
 def _check_third_parties(sentence: str) -> tuple[bool, bool, str]:
     """Check disclosure to undisclosed/arbitrary recipients without Art. 6(3) 152-FZ safeguards."""
     low = sentence.lower()
+    if _is_prohibited_action(low):
+        return False, False, ""
     unbounded = bool(
         re.search(
             r"(?:любым|произвольн\w*)\s+(?:третьим\s+лицам|контрагентам|партнерам)"
@@ -251,6 +343,8 @@ def _check_third_parties(sentence: str) -> tuple[bool, bool, str]:
 def _check_cross_border(sentence: str) -> tuple[bool, bool, str]:
     """Check foreign transfer/storage lacking Art. 12 safeguards or Art. 18(5) RF localization."""
     low = sentence.lower()
+    if _is_prohibited_action(low):
+        return False, False, ""
     country_with_data_ctx = bool(
         re.search(r"\b(?:ес|сша)\b", low)
         and re.search(r"(?:данн\w*|пдн|сервер\w*|хостинг\w*|баз\w*|облачн\w*|передач\w*|хранен\w*)", low)
@@ -316,7 +410,11 @@ def _check_withdrawal(sentence: str) -> tuple[bool, bool, str]:
 
 def _check_unilateral_changes(sentence: str) -> str | None:
     low = sentence.lower()
-    if re.search(r"без\s+(?:предварительного\s+)?уведомления", low) and re.search(r"измен|редакц|тариф", low):
+    if (
+        not _is_prohibited_action(low)
+        and re.search(r"без\s+(?:предварительного\s+)?уведомления", low)
+        and re.search(r"измен|редакц|тариф", low)
+    ):
         return "changes_no_notice"
     if re.search(r"без\s+предоставления\s+права\s+на\s+расторжен|не\s+вправе\s+отказаться.*?изменен", low):
         return "changes_no_exit"

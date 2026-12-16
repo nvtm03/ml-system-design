@@ -179,6 +179,74 @@ def test_norm_matches_strict_rejects_wrong_base_law_or_article():
         )
         is False
     )
+    # Review 3.1 structured part/paragraph and law-article binding checks
+    assert (
+        norm_matches_strict(
+            "152-ФЗ / КоАП РФ",
+            "ст. 5 (ч. 1) 152-ФЗ",
+            "ч. 2 ст. 13.11 КоАП РФ",
+            "152-ФЗ / КоАП РФ",
+            "ст. 5 (ч. 7) 152-ФЗ",
+            "ч. 2 ст. 13.11 КоАП РФ",
+        )
+        is False
+    )
+    assert (
+        norm_matches_strict(
+            "ГК РФ",
+            "ст. 328 ГК РФ",
+            "п. 1 ст. 328 ГК РФ",
+            "ГК РФ",
+            "ст. 328 ГК РФ",
+            "п. 2 ст. 328 ГК РФ",
+        )
+        is False
+    )
+    assert (
+        norm_matches_strict(
+            "152-ФЗ / 38-ФЗ",
+            "ст. 18 152-ФЗ; ст. 5 38-ФЗ",
+            "",
+            "152-ФЗ / 38-ФЗ",
+            "ст. 5 152-ФЗ и ст. 18 38-ФЗ",
+            "",
+        )
+        is False
+    )
+
+
+def test_ru_prohibition_vs_permission_paired_negation_checks():
+    """Regression 3.2: explicit prohibitions of risky actions must NOT trigger false positives."""
+    paired_cases = [
+        (
+            "Оператор вправе передавать персональные данные любым третьим лицам.",
+            "Оператор не вправе передавать персональные данные любым третьим лицам.",
+            "third_parties",
+        ),
+        (
+            "Оператор вправе хранить персональные данные бессрочно.",
+            "Оператор не вправе хранить персональные данные бессрочно.",
+            "retention",
+        ),
+        (
+            "Допускается бессрочное хранение персональных данных.",
+            "Бессрочное хранение персональных данных запрещено.",
+            "retention",
+        ),
+        (
+            "Исполнитель вправе изменять тарифы без уведомления заказчика.",
+            "Исполнитель не вправе изменять тарифы без уведомления заказчика.",
+            "unilateral_changes",
+        ),
+    ]
+    for permitted_text, prohibited_text, expected_category in paired_cases:
+        _, blocks_pos, _, _, _ = decompose_document(permitted_text, "terms")
+        pos_findings, _, _ = analyze_risks_methodology(blocks_pos)
+        assert any(f.category == expected_category for f in pos_findings), f"Missed risk: {permitted_text}"
+
+        _, blocks_neg, _, _, _ = decompose_document(prohibited_text, "terms")
+        neg_findings, _, _ = analyze_risks_methodology(blocks_neg)
+        assert neg_findings == [], f"False positive on prohibition: {prohibited_text} -> {neg_findings}"
 
 
 def test_ru_neutral_intentional_liability_and_substring_es_no_false_positive():
