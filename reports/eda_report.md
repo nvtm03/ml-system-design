@@ -19,7 +19,7 @@ uv run python scripts/eda.py data/raw/CUADv1.json --ru-dir data/ru_legal
 | :--- | :---: | :--- |
 | Доля положительных QA (`answerable`) | **32.05%** (`6 702` / `20 910`) | Сильный классовый дисбаланс в мультилейбл-классификации $\to$ требуется `class_weight="balanced"` и подбор порогов по валидации. |
 | Разброс положительных примеров по категориям | **13** (`Source Code Escrow`) – **510** (`Document Name`) | Для редких категорий (`13–38` позитивов) стандартный порог `0.5` занижает Recall; критичны `char_wb` n-граммы и калибровка порогов. |
-| Дубликаты нормализованных текстов | **1** документ (`duplicate_normalized_documents = 1`) | Обязательна SHA-256 дедупликация перед train/val/test сплитом для исключения утечки. |
+| Дубликаты и near-duplicates | **1** точный дубликат (`SHA-256`) + **3 пары near-duplicates** (`Jaccard 5-gram >= 0.70`, макс. `0.9210` `ChinaRealEstate` / `LejuHoldings`) | Обязательна SHA-256 дедупликация и **групповой сплит по кластерам шаблонов (`GroupShuffleSplit`)** перед train/val/test. |
 | Ошибки спанов / флагов / пустые контексты | `0` / `0` / `0` | Индексы `answer_start` и флаг `is_impossible` полностью консистентны. |
 | Длина документа (слова) | min `109`, median `5 006`, p90 `18 608`, p95 `25 298`, **max `47 733`** | Линейный контекст превышает окно стандартных энкодеров $\to$ обоснование модульной сегментации и `TfidfVectorizer` с `sublinear_tf=True`. |
 | Спанов на документ | min `2`, median `22`, p90 `51`, max `97` | В каждом договоре одновременно присутствует множество тематических клауз (многометочная постановка). |
@@ -51,10 +51,15 @@ uv run python scripts/eda.py data/raw/CUADv1.json --ru-dir data/ru_legal
 ![Распределение длин русскоязычных документов](figures/ru_doc_lengths.svg)
 
 ### 2.2. Evaluation-наборы и стресс-корпус
-- **`unseen_honest_v2.json`:** `18` кейсов (`9` мутаций / `9` чистых контролей, включая `2` `abstention_control` для проверки `open_questions`).
-- **`blind_holdout_v1.json`:** `12` слепых holdout-кейсов (`6` мутаций / `6` чистых контролей, включая `1` `abstention_control`).
+- **`unseen_honest_v2.json`:** `18` кейсов / **`9` пар** (`9` мутаций / `9` чистых контролей, включая `2` `abstention_control` для проверки `open_questions`).
+- **`blind_holdout_v1.json`:** `12` слепых holdout-кейсов / **`6` пар** (`6` мутаций / `6` чистых контролей, включая `1` `abstention_control`). Всего в обоих наборах: **`30` кейсов (`15` пар)**, охватывающих **`7` уникальных категорий риска**.
 - **`stress_cases_v1.json`:** `5` канонических стресс-кейсов с привязкой к нормам 152-ФЗ, 38-ФЗ, ст. 13.11 КоАП РФ и ГК РФ.
 - **`gold_segmentation_v1.json`:** `6` эталонных документов (`48` блоков, от `6` до `9` блоков на документ, длина `3 965–28 248` симв.).
-- **Проверка утечки семейств:** пересечение `family_id` между `unseen_honest_v2` и `blind_holdout_v1` = **`0`**, между `gold_segmentation_v1` и `blind_holdout_v1` = **`0`**.
+- **Автоматические проверки целостности разметки (`integrity_checks` в `ru_corpus_eda.json`):**
+  - невалидных или пустых `target_start`/`target_end` = **`0`**;
+  - неполных или несбалансированных пар = **`0`**;
+  - несовпадений `source_text_sha256` / `gold_segmentation.text_sha256` с `clean_manifest.json` = **`0`**;
+  - разрывов или некорректных границ в `gold_segmentation_v1` = **`0`**;
+  - пересечений `family_id` между `unseen_honest_v2`, `blind_holdout_v1` и `gold_segmentation_v1` = **`0`** (`[]`).
 
 ![Категории рисков в RU evaluation-наборах](figures/ru_eval_categories.svg)

@@ -37,15 +37,21 @@
   },
   "evaluation_sets": {
     "unseen_honest_v2_cases": 18,
+    "unseen_honest_v2_pairs": 9,
     "unseen_honest_v2_positive": 9,
     "unseen_honest_v2_abstention": 2,
     "blind_holdout_v1_cases": 12,
+    "blind_holdout_v1_pairs": 6,
     "blind_holdout_v1_positive": 6,
     "blind_holdout_v1_abstention": 1,
+    "total_eval_cases": 30,
+    "total_eval_pairs": 15,
     "stress_cases_v1": 5,
+    "unique_risk_categories": 7,
     "unique_eval_families": 13,
     "family_overlap_unseen_blind": [],
     "family_overlap_gold_seg_blind": [],
+    "family_overlap_gold_seg_unseen": [],
     "cases_by_category_total": {
       "purpose_and_scope": 7,
       "third_parties": 6,
@@ -54,6 +60,28 @@
       "retention": 5,
       "withdrawal": 5,
       "unilateral_changes": 2
+    },
+    "integrity_checks": {
+      "unseen_honest_v2": {
+        "cases": 18,
+        "pairs": 9,
+        "invalid_target_spans": 0,
+        "empty_target_slices": 0,
+        "incomplete_pairs": [],
+        "unbalanced_pairs": [],
+        "manifest_sha_mismatches": 0,
+        "sources_outside_manifest": 0
+      },
+      "blind_holdout_v1": {
+        "cases": 12,
+        "pairs": 6,
+        "invalid_target_spans": 0,
+        "empty_target_slices": 0,
+        "incomplete_pairs": [],
+        "unbalanced_pairs": [],
+        "manifest_sha_mismatches": 0,
+        "sources_outside_manifest": 0
+      }
     }
   },
   "gold_segmentation": {
@@ -62,6 +90,9 @@
     "blocks_per_doc_min": 6,
     "blocks_per_doc_max": 9,
     "text_len_min": 3965,
-    "text_len_max": 28248
+    "text_len_max": 28248,
+    "non_contiguous_boundary_issues": 0,
+    "invalid_block_bounds": 0,
+    "manifest_sha_mismatches": 0
   }
 }

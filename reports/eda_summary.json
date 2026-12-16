@@ -4,6 +4,7 @@
   "sha256": "ed0b77d85bdf4014d7495800e8e4a70565b48ee6f8a2e5dca9cf8655dbf10eae",
   "bytes": 40128638,
   "documents": 510,
+  "deduped_documents": 509,
   "paragraphs": 510,
   "qa_pairs": 20910,
   "categories": 41,
@@ -17,6 +18,37 @@
   "empty_contexts": 0,
   "answer_span_mismatches": 0,
   "impossible_flag_inconsistencies": 0,
+  "near_duplicates": {
+    "threshold": 0.7,
+    "high_threshold": 0.85,
+    "near_duplicate_pairs_ge_threshold": 3,
+    "near_duplicate_pairs_ge_high": 1,
+    "near_duplicate_clusters": 3,
+    "docs_in_near_duplicate_clusters": 6,
+    "top_near_duplicate_pairs": [
+      {
+        "doc_idx_1": 27,
+        "doc_idx_2": 368,
+        "title_1": "ChinaRealEstateInformationCorp_20090929_F-1_EX-10.32_4771615_EX-10.32_Content License Agreement",
+        "title_2": "LejuHoldingsLtd_20140121_DRS (on F-1)_EX-10.26_8473102_EX-10.26_Content License Agreement1",
+        "jaccard_5gram": 0.921
+      },
+      {
+        "doc_idx_1": 332,
+        "doc_idx_2": 455,
+        "title_1": "ARMSTRONGFLOORING,INC_01_07_2019-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT",
+        "title_2": "ArmstrongFlooringInc_20190107_8-K_EX-10.2_11471795_EX-10.2_Intellectual Property Agreement",
+        "jaccard_5gram": 0.8465
+      },
+      {
+        "doc_idx_1": 412,
+        "doc_idx_2": 473,
+        "title_1": "IdeanomicsInc_20160330_10-K_EX-10.26_9512211_EX-10.26_Content License Agreement",
+        "title_2": "IdeanomicsInc_20151124_8-K_EX-10.2_9354744_EX-10.2_Content License Agreement",
+        "jaccard_5gram": 0.7656
+      }
+    ]
+  },
   "document_words": {
     "min": 109,
     "median": 5006.0,
