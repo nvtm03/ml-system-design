@@ -12,7 +12,7 @@ from typing import Any
 
 
 class AnalysisStore:
-    """Persistent SQLite (WAL) store for SHA-256 request caching and job history."""
+    """Persistent SQLite (WAL) store for SHA-256 request caching and uniform job history."""
 
     def __init__(self, db_path: Path):
         self.db_path = db_path
@@ -61,6 +61,7 @@ class AnalysisStore:
         version: str,
         mask_pii_data: bool,
         include_cuad_tags: bool,
+        model_fingerprint: str = "none",
     ) -> str:
         raw = json.dumps(
             {
@@ -71,6 +72,7 @@ class AnalysisStore:
                 "version": version,
                 "mask_pii": mask_pii_data,
                 "include_cuad": include_cuad_tags,
+                "model_fingerprint": model_fingerprint,
             },
             sort_keys=True,
         )
@@ -96,18 +98,20 @@ class AnalysisStore:
         mode_used: str,
         cached: bool,
         latency_ms: float,
-        payload: dict[str, Any],
+        cache_payload: dict[str, Any] | None,
+        job_payload: dict[str, Any],
     ) -> None:
         now = datetime.now(timezone.utc).isoformat()
-        payload_json = json.dumps(payload, ensure_ascii=False)
+        job_json = json.dumps(job_payload, ensure_ascii=False)
         with self._lock:
-            if not cached:
+            if not cached and cache_payload is not None:
+                cache_json = json.dumps(cache_payload, ensure_ascii=False)
                 self._conn.execute(
                     """
                     INSERT OR REPLACE INTO analysis_cache (cache_key, endpoint, payload_json, created_at)
                     VALUES (?, ?, ?, ?)
                     """,
-                    (cache_key, endpoint, payload_json, now),
+                    (cache_key, endpoint, cache_json, now),
                 )
             self._conn.execute(
                 """
@@ -116,7 +120,7 @@ class AnalysisStore:
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (job_id, endpoint, doc_type, mode_used, int(cached), latency_ms, payload_json, now),
+                (job_id, endpoint, doc_type, mode_used, int(cached), latency_ms, job_json, now),
             )
             self._conn.commit()
 

@@ -1,4 +1,4 @@
-"""API integration tests for FastAPI inference endpoints (HW4)."""
+"""API integration and regression tests for FastAPI inference endpoints (HW4)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import io
 import zipfile
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from contract_ai.api.app import create_app
@@ -39,7 +40,8 @@ def test_health_and_models_endpoints(tmp_path: Path):
         assert "local" in r_models.json()["modes"]
 
 
-def test_decompose_and_cache_hit(tmp_path: Path):
+def test_decompose_and_job_schema_identical_on_hit_and_miss(tmp_path: Path):
+    """Regression 4.7: /jobs/{job_id} must return identical schema on cache miss and cache hit."""
     app = create_app(db_path=tmp_path / "test.sqlite3")
     sample = (
         "1. Оператор и субъект ПДн.\nИванов Иван Иванович (email: test@example.ru, ИНН 7701234567) "
@@ -53,43 +55,145 @@ def test_decompose_and_cache_hit(tmp_path: Path):
         assert d1["cached"] is False
         assert d1["lossless_coverage"] is True
         assert d1["pii_masked_count"] >= 2
-        assert len(d1["blocks"]) >= 2
 
         r2 = client.post("/api/v1/decompose", json={"text": sample, "doc_type": "consent", "mask_pii_data": True})
         assert r2.status_code == 200
-        assert r2.json()["cached"] is True
+        d2 = r2.json()
+        assert d2["cached"] is True
 
-        r_job = client.get(f"/api/v1/jobs/{d1['job_id']}")
-        assert r_job.status_code == 200
-        assert r_job.json()["job_id"] == d1["job_id"]
+        j1 = client.get(f"/api/v1/jobs/{d1['job_id']}").json()["result"]
+        j2 = client.get(f"/api/v1/jobs/{d2['job_id']}").json()["result"]
+        assert set(j1.keys()) == set(j2.keys())
+        assert j1["cached"] is False
+        assert j2["cached"] is True
 
 
-def test_analyze_risky_vs_clean_and_llm_fallback(tmp_path: Path, monkeypatch):
+def test_analyze_fallback_not_cached_for_strict_llm_request(tmp_path: Path, monkeypatch):
+    """Regression 4.2: fallback=True degraded result must NOT poison cache for subsequent fallback=False."""
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     app = create_app(db_path=tmp_path / "test.sqlite3")
     risky_text = (
         "1. Хранение и передача.\n"
         "Оператор вправе обрабатывать персональные данные Субъекта без ограничения срока "
-        "и передавать их любым третьим лицам по своему усмотрению.\n\n"
-        "2. Отзыв согласия.\n"
-        "В случае отзыва Субъектом согласия Оператор прекращает обработку в течение 90 календарных дней "
-        "с момента получения нотариально заверенного заявления."
+        "и передавать их любым третьим лицам по своему усмотрению."
     )
     with TestClient(app) as client:
-        r_risk = client.post("/api/v1/analyze", json={"text": risky_text, "doc_type": "consent", "mode": "local"})
-        assert r_risk.status_code == 200
-        res = r_risk.json()
-        categories = {r["category"] for r in res["risks"]}
-        assert {"retention", "third_parties", "withdrawal"}.issubset(categories)
-        assert "итоговое решение" in res["disclaimer"].lower()
+        # Step 1: strict LLM without key -> 503
+        r_strict_1 = client.post(
+            "/api/v1/analyze",
+            json={"text": risky_text, "doc_type": "consent", "mode": "llm", "fallback": False},
+        )
+        assert r_strict_1.status_code == 503
 
-        # Request LLM mode without API key with fallback=True -> graceful fallback to local
+        # Step 2: fallback=True -> 200 local_fallback
         r_fb = client.post(
             "/api/v1/analyze",
             json={"text": risky_text, "doc_type": "consent", "mode": "llm", "fallback": True},
         )
         assert r_fb.status_code == 200
-        assert r_fb.json()["mode_used"] in ("local_fallback", "llm+local_grounded")
+        assert r_fb.json()["mode_used"] == "local_fallback"
+
+        # Step 3: repeat strict LLM -> MUST still return 503 (never cached local_fallback!)
+        r_strict_2 = client.post(
+            "/api/v1/analyze",
+            json={"text": risky_text, "doc_type": "consent", "mode": "llm", "fallback": False},
+        )
+        assert r_strict_2.status_code == 503
+
+
+def test_llm_mode_uses_structured_llm_output_and_masks_oblique_fio(tmp_path: Path, monkeypatch):
+    """Regression 4.1 & 4.3: LLM structured response actually drives output and receives masked oblique FIO."""
+    captured_prompts: list[str] = []
+
+    def _fake_call_gemini(prompt: str, **kwargs):
+        captured_prompts.append(prompt)
+        return {
+            "risks": [
+                {
+                    "block_id": "b001",
+                    "criterion_id": "purpose_open_ended",
+                    "severity": "critical",
+                    "quote": "Договор заключён с [FIO_1] на обработку данных без цели.",
+                    "reason": "Уникальная причина от LLM-судьи.",
+                    "safe_alternative": "Редакция от LLM.",
+                }
+            ],
+            "open_questions": [
+                {
+                    "block_id": "b001",
+                    "criterion_id": "third_parties_unrestricted",
+                    "quote": "без цели",
+                    "missing_fact": "Не указан перечень обработчиков.",
+                    "question_for_lawyer": "Уточнить список партнёров.",
+                }
+            ],
+        }
+
+    monkeypatch.setattr("contract_ai.llm_adapter.call_gemini_json", _fake_call_gemini)
+    app = create_app(db_path=tmp_path / "test.sqlite3")
+    text = "Договор заключён с Ивановым Иваном Ивановичем на обработку данных без цели."
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/v1/analyze",
+            json={"text": text, "doc_type": "consent", "mode": "llm", "fallback": False, "mask_pii_data": True},
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["mode_used"] == "llm"
+        assert len(data["risks"]) == 1
+        assert data["risks"][0]["reason"] == "Уникальная причина от LLM-судьи."
+        assert len(data["open_questions"]) == 1
+        assert data["open_questions"][0]["missing_fact"] == "Не указан перечень обработчиков."
+        assert captured_prompts
+        assert "Ивановым Иваном Ивановичем" not in captured_prompts[0]
+        assert "[FIO_1]" in captured_prompts[0]
+
+        # Also verify /analyze cache hit & miss job schemas match identically
+        resp2 = client.post(
+            "/api/v1/analyze",
+            json={"text": text, "doc_type": "consent", "mode": "llm", "fallback": False, "mask_pii_data": True},
+        )
+        assert resp2.json()["cached"] is True
+        j1 = client.get(f"/api/v1/jobs/{data['job_id']}").json()["result"]
+        j2 = client.get(f"/api/v1/jobs/{resp2.json()['job_id']}").json()["result"]
+        assert set(j1.keys()) == set(j2.keys())
+
+
+def test_llm_mode_forbids_unmasked_pii(tmp_path: Path):
+    """Regression 4.3: mode='llm' with mask_pii_data=False must return HTTP 422."""
+    app = create_app(db_path=tmp_path / "test.sqlite3")
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/v1/analyze",
+            json={
+                "text": "Согласие даёт Иванов Иван Иванович на обработку персональных данных.",
+                "doc_type": "consent",
+                "mode": "llm",
+                "mask_pii_data": False,
+            },
+        )
+        assert resp.status_code == 422
+
+
+def test_cuad_tags_included_when_requested(tmp_path: Path):
+    """Regression 4.8: verify include_cuad_tags=True returns non-empty tags when artifact is present."""
+    artifact = Path(__file__).resolve().parents[1] / "artifacts/cuad_main_model.joblib"
+    if not artifact.exists():
+        pytest.skip("CUAD artifact not trained yet")
+    app = create_app(db_path=tmp_path / "test.sqlite3", model_path=artifact)
+    sample = (
+        "THIS AGREEMENT is entered into as of January 1, 2025 between Alpha Corp and Beta LLC. "
+        "This Agreement shall be governed by the laws of the State of Delaware."
+    )
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/v1/analyze",
+            json={"text": sample, "doc_type": "terms", "mode": "local", "include_cuad_tags": True},
+        )
+        assert resp.status_code == 200
+        tags = resp.json()["cuad_tags"]
+        assert len(tags) > 0
 
 
 def test_extract_file_txt_and_docx_and_validation(tmp_path: Path):

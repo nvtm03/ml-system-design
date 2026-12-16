@@ -1,4 +1,4 @@
-"""Deterministic PII masking and restoration utilities (152-FZ compliance)."""
+"""Deterministic PII masking and restoration utilities (basic MVP regex layer for 152-FZ)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,15 @@ _PHONE_RE = re.compile(r"(?<!\d)(?:\+7|8)[\s\-()]*(?:\d[\s\-()]*){10}(?!\d)")
 _PASSPORT_RE = re.compile(r"\b(?:паспорт|серия)\s*(?:№)?\s*\d{2}\s?\d{2}\s*(?:№|номер)?\s*\d{6}\b", re.IGNORECASE)
 _INN_RE = re.compile(r"\bИНН[:\s№]*\d{10,12}\b", re.IGNORECASE)
 _SNILS_RE = re.compile(r"\b\d{3}-\d{3}-\d{3}[\s-]\d{2}\b")
-_FIO_RE = re.compile(r"\b[А-ЯЁ][а-яё]{2,}\s+[А-ЯЁ][а-яё]{2,}\s+[А-ЯЁ][а-яё]{3,}(?:ич|на|овна|евна|вич)\b")
+
+# Match full Russian Surname Name Patronymic in all grammatical cases + abbreviated Surname N. P.
+_FIO_FULL_RE = re.compile(
+    r"\b[А-ЯЁ][а-яё]{1,}(?:-[А-ЯЁ][а-яё]{1,})?\s+"
+    r"[А-ЯЁ][а-яё]{1,}\s+"
+    r"[А-ЯЁ][а-яё]{2,}(?:ович|евич|ич|овна|евна|ична|инична)"
+    r"(?:а|у|ом|ем|е|ы|ой|ей)?\b"
+)
+_FIO_INIT_RE = re.compile(r"\b[А-ЯЁ][а-яё]{2,}\s+[А-ЯЁ]\.\s*[А-ЯЁ]\.")
 
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("PASSPORT", _PASSPORT_RE),
@@ -17,7 +25,8 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("PHONE", _PHONE_RE),
     ("INN", _INN_RE),
     ("SNILS", _SNILS_RE),
-    ("FIO", _FIO_RE),
+    ("FIO", _FIO_FULL_RE),
+    ("FIO", _FIO_INIT_RE),
 )
 
 

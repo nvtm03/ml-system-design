@@ -19,14 +19,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_pii_mask_and_unmask_roundtrip():
     text = (
-        "Иванов Иван Иванович, паспорт 45 10 № 123456, ИНН 7701234567, "
-        "email: user@example.ru, телефон +7 (999) 123-45-67."
+        "Договор заключён с Ивановым Иваном Ивановичем (представитель Петрова А. С.), "
+        "паспорт 45 10 № 123456, ИНН 7701234567, email: user@example.ru, телефон +7 (999) 123-45-67."
     )
     masked, mapping = mask_pii(text)
     assert "user@example.ru" not in masked
     assert "7701234567" not in masked
     assert "123456" not in masked
-    assert len(mapping) >= 4
+    assert "Ивановым Иваном Ивановичем" not in masked
+    assert "Петрова А. С." not in masked
+    assert len(mapping) >= 5
     assert unmask_pii(masked, mapping) == text
 
 

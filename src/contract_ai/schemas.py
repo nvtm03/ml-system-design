@@ -1,4 +1,4 @@
-"""Pydantic v2 schemas for contract decomposition, risk analysis, and API contracts."""
+"""Pydantic v2 schemas for contract decomposition, risk analysis, LLM responses, and API contracts."""
 
 from __future__ import annotations
 
@@ -80,6 +80,34 @@ class OpenQuestion(BaseModel):
     quote: str
     missing_fact: str
     question_for_lawyer: str
+
+
+class LLMBlockRiskItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    block_id: str
+    criterion_id: str
+    severity: Severity
+    quote: str = Field(min_length=5)
+    reason: str = Field(min_length=5)
+    safe_alternative: str = Field(min_length=5)
+
+
+class LLMOpenQuestionItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    block_id: str
+    criterion_id: str
+    quote: str = Field(min_length=3)
+    missing_fact: str = Field(min_length=5)
+    question_for_lawyer: str = Field(min_length=5)
+
+
+class LLMBlockAnalysisResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    risks: list[LLMBlockRiskItem] = Field(default_factory=list)
+    open_questions: list[LLMOpenQuestionItem] = Field(default_factory=list)
 
 
 class CuadPrediction(BaseModel):
